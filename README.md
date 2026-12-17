@@ -4,13 +4,19 @@
 
 Dashboard Streamlit yang menggabungkan semua model Modul 5 (gambar, teks, tabular), ditambah satu model baru dengan dataset baru yang juga tersedia sebagai web Flask.
 
+**Demo:** https://modul6-dashboard-ml-7hbzftrm4juwa8yl7nowhh.streamlit.app
+
+Fitur tampilan: halaman pembuka beranimasi, sidebar dengan cincin akurasi tiap model, latar animasi berbeda di tiap halaman,
+kartu identitas model (parameter, ukuran file, waktu prediksi yang diukur langsung), tab *Coba / Cara kerja / Performa*,
+perbandingan CNN vs baseline MLP pada coretan yang sama, dan peta data coretan (t-SNE) di halaman Evaluasi.
+
 | Halaman | Model | Data | Yang bisa dicoba |
 |---|---|---|---|
 | Gambar | MobileNetV2 (transfer learning ImageNet) | Rock-Paper-Scissors (`citra.zip`) | upload, kamera, atau contoh data test |
 | Teks | RoBERTa sentimen (fine-tuned, ONNX int8) | Ulasan produk (`teks.csv`) | satu ulasan, atau banyak ulasan dari CSV |
 | Tabular | FT-Transformer + pre-training self-supervised | Adult income (`tabular.csv`) | form input + simulasi *what-if* |
-| Extra | CNN dari nol (+ baseline MLP) | Google Quick, Draw! (10 kelas) | menggambar di kanvas |
-| Evaluasi | semua | data test | kurva training, confusion matrix, classification report |
+| Tebak Coretan (extra) | CNN dari nol (+ baseline MLP) | Google Quick, Draw! (10 kelas) | menggambar di kanvas, tantangan acak, CNN vs MLP |
+| Evaluasi | semua | data test | perbandingan model, peta data coretan, confusion matrix, kesalahan paling sering, kurva training |
 
 ## Menjalankan di laptop (PDM)
 
@@ -36,7 +42,8 @@ Semua model dimuat sekali dengan `@st.cache_resource` dan memakai preprocessing 
 ## Struktur
 
 ```
-├── streamlit_app.py            # dashboard (st.navigation, 6 halaman)
+├── streamlit_app.py            # dashboard (6 halaman + halaman pembuka)
+├── ui/style.py, ui/parts.py    # CSS tema & animasi, potongan HTML (angka menghitung, label diacak, cincin)
 ├── core/inference.py           # load model + preprocessing + prediksi (dipakai Streamlit & Flask)
 ├── components/doodle_canvas/   # kanvas gambar (custom component Streamlit)
 ├── flask_app/                  # versi Flask untuk extra model

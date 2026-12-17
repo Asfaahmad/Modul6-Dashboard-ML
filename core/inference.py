@@ -251,3 +251,34 @@ def predict_doodle(img: Image.Image) -> tuple[dict, np.ndarray | None]:
 
 def image_from_data_url(data_url: str) -> Image.Image:
     return Image.open(io.BytesIO(base64.b64decode(data_url.split(",", 1)[1])))
+
+
+# ---------------------------------------------------------------- tambahan untuk dashboard
+@lru_cache
+def doodle_mlp():
+    """Baseline MLP (tanpa konvolusi) untuk dibandingkan dengan CNN. None kalau filenya belum ada."""
+    path = MODEL_DIR / "doodle" / "baseline_mlp.keras"
+    if not path.exists():
+        return None
+    import keras
+    return keras.models.load_model(path, compile=False)
+
+
+def predict_doodle_mlp(arr: np.ndarray | None) -> dict:
+    model = doodle_mlp()
+    if model is None or arr is None:
+        return {}
+    probs = model.predict(arr[None, ..., None], verbose=0)[0]
+    return dict(zip(load_meta("doodle")["labels_id"], probs.astype(float)))
+
+
+def load_json(task: str, name: str) -> dict | None:
+    path = MODEL_DIR / task / name
+    return json.loads(path.read_text()) if path.exists() else None
+
+
+def model_files_size(task: str) -> int:
+    """Total ukuran file model (byte) untuk satu task, tanpa contoh gambar & file cek."""
+    skip = ("check", "meta", "samples", "tokenizer", "embedding", "baseline")
+    return sum(p.stat().st_size for p in (MODEL_DIR / task).rglob("*")
+               if p.is_file() and not any(s in str(p.relative_to(MODEL_DIR / task)) for s in skip))

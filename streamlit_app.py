@@ -1,10 +1,10 @@
-"""Dashboard Modul 6 — deployment model Modul 5 (gambar, teks, tabular) + model tambahan.
+"""Dashboard Modul 6 — deployment model Modul 5 (gambar, teks, tabular) + model tambahan (tebak coretan).
 
 Asfa Ahmad — 202310370311203 — Praktikum Machine Learning, Informatika UMM
 Jalankan: pdm run streamlit run streamlit_app.py
 """
-import html
 import random
+import time
 
 import numpy as np
 import pandas as pd
@@ -14,286 +14,560 @@ import streamlit.components.v1 as components
 from PIL import Image
 
 from core import inference as inf
+from ui import parts as P
+from ui.style import BAD, COOL, CSS, INK, LINE, MUTED, OK, SOFT, WARM
 
-st.set_page_config(page_title="Dashboard ML Modul 6 · Asfa Ahmad", page_icon="🧠", layout="wide")
+st.set_page_config(page_title="Dashboard ML Modul 6 · Asfa Ahmad", page_icon=":material/neurology:", layout="wide",
+                   initial_sidebar_state="expanded")
+st.markdown(f"<style>{CSS}</style>", unsafe_allow_html=True)
 
-INK, MUTED, OK, BAD, WARM, COOL = "#E9ECEF", "#9AA3AD", "#7FD3A8", "#F28B82", "#F6C177", "#8AB4F8"
-BG, LINE, GLASS = "#101418", "rgba(255,255,255,0.12)", "rgba(255,255,255,0.05)"
-st.markdown(f"""
-<style>
-@import url('https://fonts.googleapis.com/css2?family=Inter+Tight:wght@300;400;500&family=Inter:wght@400;500;600&display=swap');
-html, body, [class*="css"], .stMarkdown, p, li, label, textarea, input {{ font-family: 'Inter', sans-serif; }}
-h1, h2, h3 {{ font-family: 'Inter Tight', sans-serif !important; font-weight: 400 !important; letter-spacing: -0.02em; }}
-.stApp {{
-  background:
-    repeating-linear-gradient(90deg, rgba(255,255,255,0.035) 0 1px, transparent 1px 120px),
-    radial-gradient(1100px 620px at 78% -8%, rgba(180,196,210,0.22), transparent 62%),
-    radial-gradient(900px 560px at 6% 108%, rgba(120,140,160,0.16), transparent 60%), {BG};
-  background-attachment: fixed;
-}}
-[data-testid="stSidebar"] {{ background: rgba(16,20,24,0.72); backdrop-filter: blur(18px); border-right: 1px solid {LINE}; }}
-[data-testid="stHeader"] {{ background: transparent; }}
-[data-testid="stHeaderActionElements"], .hero h1 a {{ display: none !important; }}
-.block-container {{ padding-top: 2.4rem; max-width: 1180px; }}
-
-/* ---------- tombol ---------- */
-.stButton > button, .stDownloadButton > button, [data-testid="stFormSubmitButton"] > button {{
-  border-radius: 999px; border: 1px solid rgba(255,255,255,0.18); background: rgba(255,255,255,0.06);
-  color: {INK}; padding: 0.5rem 1.15rem; min-height: 44px; font-weight: 500;
-  transition: background .18s ease, border-color .18s ease, transform .18s ease;
-}}
-.stButton > button:hover, .stDownloadButton > button:hover {{
-  background: rgba(255,255,255,0.14); border-color: rgba(255,255,255,0.4); color: #fff; transform: translateY(-1px);
-}}
-.stButton > button:focus-visible {{ outline: 2px solid {WARM}; outline-offset: 2px; }}
-[data-testid="stBaseButton-primary"], [data-testid="stBaseButton-primaryFormSubmit"] {{
-  background: {INK} !important; border-color: {INK} !important; color: #101418 !important; font-weight: 600 !important;
-}}
-[data-testid="stBaseButton-primary"] p {{ color: #101418 !important; }}
-[data-testid="stBaseButton-primary"]:hover {{ background: #FFFFFF !important; }}
-[data-testid="stBaseButton-pills"], [data-testid="stBaseButton-pillsActive"],
-[data-testid="stBaseButton-segmented_control"], [data-testid="stBaseButton-segmented_controlActive"] {{ border-radius: 999px !important; }}
-[data-testid="stBaseButton-pillsActive"], [data-testid="stBaseButton-segmented_controlActive"] {{
-  background: {INK} !important; color: #101418 !important; border-color: {INK} !important;
-}}
-[data-testid="stBaseButton-pillsActive"] p, [data-testid="stBaseButton-segmented_controlActive"] p {{ color: #101418 !important; }}
-
-/* ---------- blok konten ---------- */
-.hero {{ border-top: 1px solid {LINE}; padding: 26px 0 28px; margin-bottom: 18px; }}
-.hero .kicker {{ color: {MUTED}; font-size: .86rem; }}
-.hero h1 {{ color: {INK}; margin: 10px 0 12px; font-size: clamp(2.2rem, 4.4vw, 3.7rem); line-height: 1.04; font-weight: 300 !important; max-width: 900px; }}
-.hero p {{ color: #C3C9CF; max-width: 640px; margin: 0; font-size: 1.02rem; }}
-a.card {{ display: block; text-decoration: none !important; background: {GLASS}; backdrop-filter: blur(14px);
-  border: 1px solid {LINE}; border-radius: 20px; padding: 20px 22px; height: 100%; color: {INK} !important;
-  transition: border-color .2s ease, background .2s ease, transform .2s ease; }}
-a.card:hover {{ border-color: rgba(255,255,255,0.4); background: rgba(255,255,255,0.09); transform: translateY(-3px); }}
-a.card .tag {{ display: inline-block; border: 1px solid {LINE}; color: #C3C9CF; border-radius: 999px; padding: 2px 10px; font-size: .74rem; }}
-a.card .h {{ display: block; margin: 12px 0 2px; font-size: 1.15rem; color: {INK}; font-weight: 500; }}
-a.card .sub {{ display: block; color: {MUTED}; font-size: .86rem; }}
-a.card .metric {{ display: block; font-family: 'Inter Tight', sans-serif; font-size: 2.7rem; font-weight: 300; line-height: 1.1; margin-top: 16px; }}
-a.card .go {{ margin-top: 14px; font-size: .9rem; color: #C3C9CF; display: flex; justify-content: space-between; align-items: center; }}
-a.card .go span:last-child {{ transition: transform .2s ease; }}
-a.card:hover .go span:last-child {{ transform: translateX(4px); color: #fff; }}
-.result {{ background: {GLASS}; backdrop-filter: blur(14px); border: 1px solid {LINE}; border-radius: 20px; padding: 22px 24px; color: {INK}; }}
-.result .label {{ font-family: 'Inter Tight', sans-serif; font-size: 2.6rem; font-weight: 300; line-height: 1.1; margin: 4px 0; }}
-.result .conf {{ color: {MUTED}; font-size: .9rem; }}
-.result .dot {{ display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 8px; vertical-align: 1px; }}
-.meter {{ height: 6px; background: rgba(255,255,255,0.08); border-radius: 6px; margin-top: 14px; overflow: hidden; }}
-.meter > div {{ height: 100%; border-radius: 6px; animation: grow .6s ease-out; }}
-@keyframes grow {{ from {{ width: 0 }} }}
-@media (prefers-reduced-motion: reduce) {{ .meter > div {{ animation: none; }} a.card, .stButton > button {{ transition: none; }} }}
-.grid3 {{ display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); border-top: 1px solid {LINE}; margin-top: 8px; }}
-.grid3 > div {{ padding: 18px 18px 6px 0; border-right: 1px solid {LINE}; }}
-.grid3 > div:last-child {{ border-right: 0; }}
-.grid3 .n {{ color: {MUTED}; font-size: .8rem; }}
-.grid3 .t {{ color: {INK}; font-size: 1.02rem; margin: 4px 0 6px; }}
-.grid3 .d {{ color: #AEB5BC; font-size: .9rem; }}
-.words {{ line-height: 2.3; font-size: 1.05rem; }}
-.words span {{ padding: 3px 6px; border-radius: 7px; margin-right: 2px; }}
-.token {{ display: inline-block; border: 1px solid {LINE}; color: {INK}; border-radius: 999px; padding: 1px 9px; margin: 2px; font-family: monospace; font-size: .82rem; }}
-.section-title {{ color: {INK}; font-family: 'Inter Tight', sans-serif; font-size: 1.5rem; font-weight: 300; margin: 30px 0 4px; }}
-</style>
-""", unsafe_allow_html=True)
+SAMPLES = sorted((inf.MODEL_DIR / "image" / "samples").glob("*.jpg"))
+IMG_NAMES = {"rock": "Batu", "paper": "Kertas", "scissors": "Gunting"}
+SENT_NAMES = {"positive": "Positif", "neutral": "Netral", "negative": "Negatif"}
+SENT_COLORS = {"positive": OK, "neutral": SOFT, "negative": BAD}
+UMBRELLA_D = "M20 90 Q110 -20 200 90 Q175 70 155 90 Q132 70 110 90 Q88 70 65 90 Q45 70 20 90 Z M110 90 V160 Q110 178 92 175"
 
 
-# ---------------------------------------------------------------- helper
-@st.cache_resource(show_spinner="Memuat model…")
-def warm(name: str):
-    return {"image": inf.image_model, "text": inf.text_session, "tabular": inf.tabular_model, "doodle": inf.doodle_model}[name]()
+def draw_css(sec: float) -> str:
+    return ("@keyframes draw{0%{stroke-dashoffset:600}45%,70%{stroke-dashoffset:0}100%{stroke-dashoffset:-600}}"
+            f".d{{stroke-dasharray:600;animation:draw {sec}s ease-in-out infinite}}"
+            "@media (prefers-reduced-motion: reduce){.d{animation:none;stroke-dasharray:none}}")
 
 
+def umbrella(w: int, h: int, stroke: int) -> str:
+    path = (f'<path class="d" d="{UMBRELLA_D}" fill="none" stroke="#101418" stroke-width="{stroke}" '
+            'stroke-linecap="round" stroke-linejoin="round"/>')
+    return P.svg_img(path, w, h, "0 0 220 190", draw_css(5))
+
+
+# ================================================================ data & model (cache)
 @st.cache_data
 def meta(task: str) -> dict:
     return inf.load_meta(task)
 
 
+@st.cache_resource(show_spinner="Memuat model…")
+def warm(name: str):
+    return {"image": inf.image_model, "text": inf.text_session, "tabular": inf.tabular_model,
+            "doodle": inf.doodle_model}[name]()
+
+
+@st.cache_data
+def model_facts(task: str) -> dict:
+    """Fakta yang diukur langsung dari file model: jumlah parameter & ukuran file."""
+    size = P.human_size(inf.model_files_size(task))
+    if task == "text":
+        params = "±125 jt"          # RoBERTa-base (ONNX tidak menyimpan hitungan parameter)
+    else:
+        params = P.human_params(warm(task).count_params())
+    return {"params": params, "size": size}
+
+
+@st.cache_data
+def img_uri(i: int, size: int | None = None) -> str:
+    return P.data_uri(SAMPLES[i], size)
+
+
+@st.cache_resource
+def _warmed() -> set:
+    return set()
+
+
+def timed(task: str, fn, *a):
+    if task not in _warmed():          # panggilan pertama TensorFlow/ONNX selalu lambat (kompilasi graf), jadi tidak diukur
+        fn(*a)
+        _warmed().add(task)
+    t0 = time.perf_counter()
+    out = fn(*a)
+    st.session_state[f"ms_{task}"] = (time.perf_counter() - t0) * 1000
+    return out
+
+
+def n_test(task: str) -> int:
+    return int(np.array(meta(task)["confusion_matrix"]).sum())
+
+
+# ================================================================ potongan tampilan
+def html(s: str):
+    st.html(s)
+
+
+def background(kind: str):
+    if kind == "home":
+        inner = ('<div class="m6-blob" style="width:620px;height:620px;right:-120px;top:-200px;background:#F6C177;opacity:.2;animation:m6-drift1 16s ease-in-out infinite"></div>'
+                 '<div class="m6-blob" style="width:560px;height:560px;left:25%;bottom:-260px;background:#8AB4F8;opacity:.16;animation:m6-drift2 19s ease-in-out infinite"></div>')
+    elif kind == "image":
+        inner = '<div class="m6-dots"></div><div class="m6-sweepbg"></div>'
+    elif kind == "text":
+        words = ["puas", "kecewa", "mantap", "rusak", "biasa", "awet", "lambat", "bagus"]
+        inner = "".join(f'<span class="m6-word" style="left:{22 + i * 10}%;font-size:{20 + (i % 3) * 4}px;animation-delay:-{i * 1.6:.1f}s">{w}</span>'
+                        for i, w in enumerate(words))
+    elif kind == "tabular":
+        inner = ('<div style="position:absolute;left:0;right:0;bottom:0;height:32%;display:flex;gap:10px;align-items:flex-end;padding:0 20px;opacity:.55">'
+                 + "".join(f'<div class="m6-col" style="height:{40 + (i * 37) % 60}%;animation-delay:-{(i * 0.37) % 3.2:.2f}s"></div>' for i in range(28))
+                 + "</div>")
+    elif kind == "doodle":
+        paths = ["M60 220 q 40 -120 120 -40 t 120 20", "M820 140 c 40 -60 120 -60 140 0 s 60 80 0 110",
+                 "M520 520 a 70 70 0 1 0 140 0 a 70 70 0 1 0 -140 0", "M180 560 l 80 -90 l 80 90 z m 20 0 v 60 h 120 v -60",
+                 "M900 480 q 60 -80 120 0 l -60 0 v 90 q 0 16 -16 16"]
+        strokes = "".join(f'<path class="d" d="{d}" fill="none" stroke="rgba(246,193,119,0.3)" stroke-width="3" stroke-linecap="round" '
+                          f'style="animation-delay:-{k * 1.4}s"/>' for k, d in enumerate(paths))
+        inner = ('<div class="m6-dots" style="background-size:22px 22px"></div>'
+                 + P.svg_img(strokes, 1100, 700, css=draw_css(7), style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover"))
+    else:  # evaluasi
+        inner = ('<div style="position:absolute;inset:0;display:grid;grid-template-columns:repeat(10,minmax(0,1fr));grid-template-rows:repeat(6,minmax(0,1fr));gap:14px;padding:14px">'
+                 + "".join(f'<div class="m6-hc" style="animation-delay:-{(i * 0.73) % 4:.2f}s"></div>' for i in range(60)) + "</div>")
+    html(f'<div class="m6-bg" aria-hidden="true"><div class="grid-lines"></div>{inner}</div>')
+
+
 def chart_layout(fig, height, **kw):
     kw.setdefault("margin", dict(l=8, r=8, t=36, b=8))
-    fig.update_layout(height=height, plot_bgcolor="rgba(0,0,0,0)",
-                      paper_bgcolor="rgba(0,0,0,0)", font=dict(family="Inter", color=INK), **kw)
+    fig.update_layout(height=height, plot_bgcolor="rgba(0,0,0,0)", paper_bgcolor="rgba(0,0,0,0)",
+                      font=dict(family="Inter", color=INK), **kw)
     fig.update_xaxes(gridcolor=LINE, zerolinecolor=LINE)
     fig.update_yaxes(gridcolor=LINE, zerolinecolor=LINE)
     st.plotly_chart(fig, width="stretch", config={"displayModeBar": False})
 
 
-def prob_bar(probs: dict, color: str, height: int = 240):
-    items = sorted(probs.items(), key=lambda kv: kv[1])
-    top = max(probs.values())
-    fig = go.Figure(go.Bar(x=[v * 100 for _, v in items], y=[k for k, _ in items], orientation="h",
-                           marker_color=[color if v == top else "rgba(255,255,255,0.18)" for _, v in items],
-                           text=[f"{v * 100:.1f}%" for _, v in items], textposition="outside", cliponaxis=False,
-                           hovertemplate="%{y}: %{x:.2f}%<extra></extra>"))
-    chart_layout(fig, height, xaxis=dict(range=[0, 115], visible=False), margin=dict(l=8, r=40, t=8, b=8))
+def id_card(target, task: str, name: str, sub: str, tags: list[str], acc: float, delta: str | None = None):
+    """Kartu identitas model. Diisi di akhir halaman supaya waktu prediksi yang tampil adalah hasil ukur terbaru."""
+    f = model_facts(task)
+    ms = st.session_state.get(f"ms_{task}")
+    ms_txt = f"{ms:.0f} ms" if ms else "belum diukur"
+    chips = f'<span class="m6-chip m6-live"><span class="m6-dot"></span>aktif</span>'
+    if delta:
+        chips += f'<span class="m6-chip m6-delta">▲ {delta}</span>'
+    tag_html = "".join(f'<span class="m6-tag">{P.esc(t)}</span>' for t in tags)
+    stats = "".join(f'<div style="display:flex;flex-direction:column;gap:4px;padding:0 18px;border-left:1px solid rgba(255,255,255,0.1)">'
+                    f'<span class="m6-k">{k}</span><span class="m6-big" style="font-size:22px">{v}</span></div>'
+                    for k, v in [("Parameter", f["params"]), ("Ukuran file", f["size"]), ("Waktu prediksi terakhir", ms_txt),
+                                 ("Akurasi test", P.idn(acc * 100) + "%")])
+    target.html(f'''<div class="m6-card" style="display:flex;flex-wrap:wrap;gap:18px 10px;align-items:center">
+<div style="flex:1 1 280px;display:flex;flex-direction:column;gap:8px"><div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+<span style="font-family:'Inter Tight',sans-serif;font-size:22px">{name}</span>{chips}</div><span class="m6-k">{sub}</span>
+<div style="display:flex;gap:6px;flex-wrap:wrap">{tag_html}</div></div>
+<div style="display:flex;flex-wrap:wrap;gap:12px 0">{stats}</div></div>''')
 
 
-def result_box(label: str, conf: float, color: str, note: str = ""):
-    st.markdown(f"""<div class="result"><div class="conf"><span class="dot" style="background:{color}"></span>Prediksi model</div>
-    <div class="label">{html.escape(label)}</div><div class="conf">keyakinan {conf * 100:.1f}% {note}</div>
-    <div class="meter"><div style="width:{conf * 100:.1f}%;background:{color}"></div></div></div>""",
-                unsafe_allow_html=True)
+def how_it_works(steps: list[tuple[str, str]]):
+    parts = []
+    for k, (a, b) in enumerate(steps):
+        parts.append(f'<div style="flex:1 1 0;min-width:0;display:flex;flex-direction:column;gap:8px;padding:16px;border-radius:16px;'
+                     f'border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.02)"><span class="m6-snum">{k + 1}</span>'
+                     f'<span style="font-weight:600;font-size:16px">{a}</span><span class="m6-k" style="line-height:1.5;font-size:13px">{b}</span></div>')
+        if k < len(steps) - 1:
+            parts.append('<span class="m6-hide-sm" style="flex:0 0 46px;align-self:center;height:2px;background:rgba(246,193,119,.3);'
+                         'position:relative;overflow:hidden"><span class="m6-pkt" style="animation-duration:1.6s;width:8px;height:8px;top:-3px"></span></span>')
+    html('<div class="m6-card" style="display:flex;flex-direction:column;gap:16px"><span class="m6-k">Alur dari input sampai hasil</span>'
+         f'<div style="display:flex;flex-wrap:wrap;gap:10px 0">{"".join(parts)}</div></div>')
 
 
-def hero(kicker: str, title: str, text: str):
-    st.markdown(f'<div class="hero"><div class="kicker">{kicker}</div><h1>{title}</h1><p>{text}</p></div>',
-                unsafe_allow_html=True)
+def performance(task: str, tiles: list[tuple[str, str]], f1_names: dict | None = None, top: int | None = None):
+    m = meta(task)
+    rep = {k: v for k, v in m["report"].items() if isinstance(v, dict) and "avg" not in k}
+    items = [((f1_names or {}).get(k, k), v["f1-score"]) for k, v in rep.items()]
+    if top:
+        items = sorted(items, key=lambda kv: -kv[1])
+    tiles_html = "".join(f'<div class="m6-card"><div class="m6-k">{k}</div><div class="m6-big" style="font-size:32px">{v}</div></div>' for k, v in tiles)
+    bars = "".join(P.bar(n, v * 100, WARM, value=P.idn(v, 3)) for n, v in items)
+    html(f'<div style="display:flex;flex-direction:column;gap:14px"><div class="m6-grid" style="--cols:{len(tiles)}">{tiles_html}</div>'
+         f'<div class="m6-card" style="display:flex;flex-direction:column;gap:12px"><span class="m6-k">F1-score per kelas (data test)</span>{bars}</div>'
+         '<span class="m6-k">Kurva training, confusion matrix, dan laporan lengkap ada di halaman Evaluasi.</span></div>')
 
 
-# ---------------------------------------------------------------- beranda
-def page_home():
-    hero("Modul 6 / Web Model Deployment", "Empat model, satu dashboard",
-         "Model gambar, teks, dan tabular dari Modul 5 dibawa keluar dari notebook dan bisa dicoba langsung di web, "
-         "ditambah satu model baru: AI yang menebak coretan tanganmu.")
-    cards = [
-        ("Gambar", "Batu, gunting, kertas", "MobileNetV2", "image", "gambar"),
-        ("Teks", "Sentimen ulasan produk", "RoBERTa (ONNX int8)", "text", "teks"),
-        ("Tabular", "Pendapatan di atas $50K", "FT-Transformer", "tabular", "tabular"),
-        ("Extra", "Tebak coretan tangan", "CNN, dataset Quick, Draw!", "doodle", "coretan"),
-    ]
-    cols = st.columns(4)
-    for col, (tag, title, model, key, url) in zip(cols, cards):
-        acc = meta(key)["test_accuracy"]
-        col.markdown(f'<a class="card" href="./{url}" target="_self"><span class="tag">{tag}</span>'
-                     f'<span class="h">{title}</span><span class="sub">{model}</span>'
-                     f'<span class="metric">{acc * 100:.1f}%</span><span class="sub">akurasi data test</span>'
-                     f'<span class="go"><span>Coba model</span><span>→</span></span></a>', unsafe_allow_html=True)
+# ================================================================ navigasi (sidebar + menu atas HP)
+NAV = [("home", "Beranda", ":material/home:"), ("gambar", "Gambar", ":material/image:"), ("teks", "Teks", ":material/notes:"),
+       ("tabular", "Tabular", ":material/table_chart:"), ("coretan", "Tebak Coretan", ":material/draw:"),
+       ("evaluasi", "Evaluasi", ":material/bar_chart:")]
 
-    st.markdown('<div class="section-title">Coba cepat tanpa pindah halaman</div>', unsafe_allow_html=True)
-    quick = st.text_input("Ketik ulasan produk (bahasa Inggris), sentimennya langsung ditebak",
-                          "battery died after a week, really disappointed")
-    if quick.strip():
-        warm("text")
-        p = inf.predict_text(quick)
-        lab = max(p, key=p.get)
-        names = {"positive": "Positif", "neutral": "Netral", "negative": "Negatif"}
-        colors = {"positive": OK, "neutral": "#C3C9CF", "negative": BAD}
-        c1, c2 = st.columns([1, 1.3], gap="large")
+
+def nav_links(prefix: str):
+    for key, label, icon in NAV:
+        with st.container(key=f"{prefix}{key}"):
+            st.page_link(PAGES[key], label=label, icon=icon)
+
+
+def chrome(current: str, bg: str):
+    """Sidebar, menu atas HP, latar animasi, dan penanda halaman aktif."""
+    with st.sidebar:
+        html('<div class="m6-brand">Dashboard ML</div><div class="m6-side-note">Cincin = akurasi data test tiap model</div>')
+        nav_links("nav_")
+        html('<div class="m6-foot">Asfa Ahmad<br>202310370311203<br>Praktikum ML · Informatika UMM</div>')
+    with st.container(key="topnav"):
+        nav_links("topnav_")
+    html(f'<style>.st-key-nav_{current} a, .st-key-topnav_{current} a {{ background: rgba(255,255,255,0.08) !important; '
+         f'border-color: rgba(255,255,255,0.2) !important; }} .st-key-nav_{current} a p, .st-key-topnav_{current} a p {{ color: #fff !important; }}</style>')
+    background(bg)
+
+
+# ================================================================ intro
+def intro():
+    title = "Empat model, satu dashboard"
+    k, words = 0, []
+    for w in title.split(" "):
+        letters = ""
+        for ch in w:
+            letters += f'<span class="ltr" style="animation-delay:{0.2 + k * 0.035:.2f}s">{ch}</span>'
+            k += 1
+        k += 1
+        words.append(f'<span style="white-space:nowrap;display:inline-block">{letters}</span>')
+    ins = [("image", "foto tangan"), ("text", "ulasan produk"), ("table", "data orang"), ("pen", "coretan")]
+    outs = [("Gunting", "99,4%", OK), ("Negatif", "86,7%", BAD), ("&gt; $50K", "72%", WARM), ("Payung!", "91,4%", OK)]
+    in_rows = "".join(f'<div class="irow" style="animation-delay:{1.1 + i * .15:.2f}s"><span class="ichip">{P.svg(ic)}<span>{t}</span></span>'
+                      f'<span class="wire"><span class="wdot" style="animation-delay:{1.6 + i * .25:.2f}s"></span></span></div>' for i, (ic, t) in enumerate(ins))
+    out_rows = "".join(f'<div class="irow" style="animation-delay:{3 + i * .2:.2f}s"><span class="wire"><span class="wdot" style="animation-delay:{2.8 + i * .2:.2f}s"></span></span>'
+                       f'<span class="ichip"><b style="color:{c}">{l}</b><span style="color:#9AA3AD">{p}</span></span></div>' for i, (l, p, c) in enumerate(outs))
+    nodes, lines = [], []
+    for li, n in enumerate([3, 5, 5, 3]):
+        for j in range(n):
+            nodes.append((30 + li * 67, 110 + (j - (n - 1) / 2) * 38, li))
+    for x1, y1, l1 in nodes:
+        for x2, y2, l2 in nodes:
+            if l2 == l1 + 1:
+                lines.append(f'<line x1="{x1}" y1="{y1:.0f}" x2="{x2}" y2="{y2:.0f}" stroke="rgba(246,193,119,0.18)" stroke-width="1"/>')
+    circles = "".join(f'<circle class="node" cx="{x}" cy="{y:.0f}" r="6" style="animation-delay:{1.9 + l * .3 + i * .05:.2f}s"/>'
+                      for i, (x, y, l) in enumerate(nodes))
+    net_css = ("@keyframes node{0%{fill:#1A1F24}40%{fill:#F6C177}100%{fill:#3A3326}}@keyframes nodepulse{50%{fill:#F6C177}}"
+               ".node{fill:#1A1F24;stroke:rgba(246,193,119,.5);stroke-width:1.5;animation:node 1.4s ease-out both,nodepulse 2.4s ease-in-out 4s infinite}")
+    net_img = P.svg_img("".join(lines) + circles, 260, 220, css=net_css)
+    html(f'''<style>
+.m6-opener {{ position: fixed; inset: 0; z-index: 1000000; overflow-y: auto; box-sizing: border-box; padding: 56px 24px 140px; display: flex;
+  flex-direction: column; align-items: center; justify-content: center; gap: 30px; background: #0B0E11; color: #E9ECEF; }}
+.m6-opener .horizon {{ position: absolute; left: -20%; right: -20%; bottom: -55%; height: 90%; border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(246,193,119,.35), rgba(246,193,119,.08) 60%, transparent); filter: blur(10px); animation: hz 6s ease-in-out infinite alternate; }}
+@keyframes hz {{ to {{ transform: translateY(-30px) scale(1.04); }} }}
+.m6-opener h1 {{ margin: 0; font-family: 'Inter Tight', sans-serif; font-weight: 300; font-size: clamp(38px, 6vw, 64px); line-height: 1.05; color: #E9ECEF;
+  display: flex; flex-wrap: wrap; justify-content: center; column-gap: .28em; }}
+@keyframes ltr {{ from {{ opacity: 0; transform: translateY(24px); filter: blur(8px); }} }}
+.m6-opener .ltr {{ display: inline-block; animation: ltr .7s cubic-bezier(.2,.7,.2,1) both; }}
+.m6-opener .fade {{ animation: m6-enter .7s cubic-bezier(.2,.7,.2,1) both; position: relative; }}
+.m6-opener .flow {{ position: relative; display: grid; grid-template-columns: minmax(0,1fr) 260px minmax(0,1fr); align-items: center; width: min(980px, 100%); }}
+.m6-opener .fcol {{ display: flex; flex-direction: column; gap: 18px; }}
+.m6-opener .irow {{ display: flex; align-items: center; animation: m6-enter .6s cubic-bezier(.2,.7,.2,1) both; }}
+.m6-opener .ichip {{ flex: 0 0 auto; display: inline-flex; align-items: center; gap: 8px; padding: 9px 14px; border-radius: 999px;
+  border: 1px solid rgba(255,255,255,.16); background: rgba(255,255,255,.04); font-size: 14px; }}
+.m6-opener .wire {{ flex: 1; height: 1px; background: rgba(246,193,119,.25); position: relative; min-width: 30px; }}
+@keyframes wdot {{ 0% {{ left: 0; opacity: 0; }} 10%, 90% {{ opacity: 1; }} 100% {{ left: 100%; opacity: 0; }} }}
+.m6-opener .wdot {{ position: absolute; top: -3px; width: 7px; height: 7px; border-radius: 50%; background: #F6C177; box-shadow: 0 0 10px #F6C177;
+  animation: wdot 1.6s linear infinite both; }}
+@keyframes node {{ 0% {{ fill: #1A1F24; }} 40% {{ fill: #F6C177; }} 100% {{ fill: #3A3326; }} }}
+@keyframes nodepulse {{ 50% {{ fill: #F6C177; }} }}
+.m6-opener .node {{ fill: #1A1F24; stroke: rgba(246,193,119,.5); stroke-width: 1.5; animation: node 1.4s ease-out both, nodepulse 2.4s ease-in-out 4s infinite; }}
+.st-key-intro_btns {{ position: fixed; z-index: 1000001; left: 50%; bottom: 7vh; transform: translateX(-50%); width: min(460px, 92vw);
+  animation: m6-enter .7s cubic-bezier(.2,.7,.2,1) 4.3s both; }}
+@media (max-width: 760px) {{ .m6-opener .flow {{ grid-template-columns: 1fr; gap: 18px; }} .m6-opener .wire {{ display: none; }}
+  .m6-opener .fcol {{ flex-direction: row; flex-wrap: wrap; justify-content: center; gap: 8px; }} .m6-opener {{ justify-content: flex-start; }} }}
+</style>
+<section class="m6-opener" aria-label="Pembuka">
+<div class="horizon" aria-hidden="true"></div>
+<div class="fade" style="display:flex;flex-direction:column;align-items:center;gap:14px;text-align:center;animation-delay:.1s">
+<span style="color:#9AA3AD;font-size:13px">Modul 6 · Asfa Ahmad · 202310370311203</span><h1>{"".join(words)}</h1>
+<p style="margin:0;max-width:560px;color:#C3C9CF;line-height:1.6">Masukkan sesuatu, model menebaknya. Begini cara kerjanya:</p></div>
+<div class="flow"><div class="fcol">{in_rows}</div>
+<div class="fade" style="display:flex;flex-direction:column;align-items:center;gap:6px;animation-delay:1.6s">
+{net_img}
+<span style="color:#9AA3AD;font-size:12px">4 model jaringan saraf</span></div>
+<div class="fcol">{out_rows}</div></div>
+<p class="fade" style="margin:0;max-width:620px;text-align:center;font-size:17px;line-height:1.6;animation-delay:3.9s">Web ini menjalankan model dari Modul 5
+ditambah satu model baru, langsung di browser. Coba sendiri, lalu lihat seberapa akurat tiap model.</p>
+</section>''')
+    with st.container(key="intro_btns"):
+        a, b = st.columns(2)
+        if a.button("Masuk ke dashboard", type="primary", width="stretch"):
+            st.session_state.intro_done = True
+            st.rerun()
+        if b.button("Lewati intro", width="stretch"):
+            st.session_state.intro_done = True
+            st.rerun()
+
+
+# ================================================================ beranda
+QUICK = [("Kecewa", "the keyboard stopped working after two days"),
+         ("Puas", "great sound and it fits my hand perfectly, love it"),
+         ("Datar", "the laptop stand arrived, it is a laptop stand")]
+
+
+def _quick_user_change():
+    st.session_state.quick_demo = False
+
+
+@st.fragment(run_every=3)
+def quick_try():
+    names = [n for n, _ in QUICK]
+    demo = st.session_state.get("quick_demo", True)
+    if demo:
+        i = (st.session_state.get("quick_i", -1) + 1) % len(QUICK)
+        st.session_state.quick_i = i
+        st.session_state.quick_pick = names[i]
+        st.session_state.quick_txt = QUICK[i][1]
+    with st.container(key="quick_demo" if demo else "quick_live"):
+        head, pills = st.columns([1.2, 1], vertical_alignment="center")
+        with head:
+            note = ('<span style="color:#F6C177;font-size:12px">Demo otomatis berjalan · klik pilihan untuk mencoba sendiri</span>' if demo
+                    else '<span class="m6-k">Model teks menebak setiap kali ulasan berubah</span>')
+            html(f'<div style="display:flex;flex-direction:column;gap:4px"><span style="font-family:\'Inter Tight\',sans-serif;font-size:20px">'
+                 f'Coba cepat model teks</span>{note}</div>')
+        with pills:
+            pick = st.pills("Contoh", names, key="quick_pick", label_visibility="collapsed", on_change=_quick_user_change)
+            if pick and not demo and st.session_state.get("quick_last") != pick:
+                st.session_state.quick_txt = dict(QUICK)[pick]
+            st.session_state.quick_last = pick
+        c1, c2 = st.columns([3, 1], vertical_alignment="bottom")
         with c1:
-            result_box(names[lab], p[lab], colors[lab])
+            text = st.text_input("Ulasan (bahasa Inggris)", key="quick_txt", on_change=_quick_user_change)
         with c2:
-            prob_bar({names[k]: v for k, v in p.items()}, colors[lab], 170)
-
-    st.markdown(f"""<div class="section-title">Dari notebook ke web</div>
-    <div class="grid3">
-      <div><div class="n">1. Latih &amp; simpan</div><div class="t">Colab dengan GPU</div>
-      <div class="d">MobileNetV2 dan CNN disimpan sebagai .keras, FT-Transformer sebagai bobot + JSON preprocessing,
-      RoBERTa sebagai ONNX int8.</div></div>
-      <div><div class="n">2. Muat sekali</div><div class="t">st.cache_resource</div>
-      <div class="d">Tiap model dimuat satu kali saat pertama dipakai, lalu dipakai ulang untuk semua pengunjung.</div></div>
-      <div><div class="n">3. Proses sama seperti training</div><div class="t">Preprocessing identik</div>
-      <div class="d">Resize 224, tokenizer RoBERTa, encoder + scaler + log1p, dan bitmap 28×28, persis seperti di notebook.</div></div>
-    </div>""", unsafe_allow_html=True)
+            if text.strip():
+                warm("text")
+                p = timed("text", inf.predict_text, text)
+                lab = max(p, key=p.get)
+                col = SENT_COLORS[lab]
+                html(f'<div style="display:flex;flex-direction:column;gap:6px"><span class="m6-k">Hasil</span>'
+                     f'<span style="align-self:flex-start;border-radius:999px;padding:8px 14px;background:{col}22;color:{col};font-weight:600">'
+                     f'{SENT_NAMES[lab]} · {P.idn(p[lab] * 100)}%</span></div>')
 
 
-# ---------------------------------------------------------------- gambar
+def page_home():
+    chrome("home", "home")
+    html(P.hero("Modul 6 / Web model deployment", "Empat model, satu dashboard",
+                "Model dari Modul 5 (gambar, teks, tabular) ditambah satu model baru: tebak coretan. Pilih kartu untuk mencoba modelnya."))
+    total = sum(n_test(t) for t in ["image", "text", "tabular", "doodle"])
+    stats = [("4", "model siap dicoba"), (P.idn(total, 0), "data test dinilai"),
+             (P.count(meta("doodle")["test_accuracy"] * 100), "akurasi model tambahan"), ("2", "cara deploy: Streamlit dan Flask")]
+    html('<div style="display:flex;flex-wrap:wrap;gap:14px 0">' + "".join(
+        f'<div style="display:flex;flex-direction:column;gap:4px;padding:4px 20px;border-left:1px solid rgba(255,255,255,0.12)">'
+        f'<span class="m6-big" style="font-size:34px">{v}</span><span class="m6-k">{l}</span></div>' for v, l in stats) + "</div>")
+
+    imgs = "".join(f'<img src="{img_uri(i, 160)}" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;'
+                   f'animation:m6-cyc 6s {d}s infinite both">' for i, d in [(3, 0), (0, -2), (6, -4)])
+    minis = {
+        "gambar": f'<div style="position:relative;height:96px;border-radius:14px;overflow:hidden;background:#fff">{imgs}<div class="m6-scan" style="height:40px;animation-duration:1.6s"></div></div>',
+        "teks": ('<div style="height:96px;border-radius:14px;border:1px solid rgba(255,255,255,0.12);padding:12px;box-sizing:border-box;display:flex;'
+                 'flex-direction:column;justify-content:space-between"><span class="m6-type" style="font-size:13px;color:#C3C9CF">great sound, fits perfectly</span>'
+                 '<span class="m6-chip" style="align-self:flex-start;background:rgba(127,211,168,0.16);color:#7FD3A8;animation:m6-pop 6s infinite both">Positif</span></div>'),
+        "tabular": ('<div style="height:96px;border-radius:14px;border:1px solid rgba(255,255,255,0.12);display:flex;gap:5px;align-items:flex-end;padding:10px;box-sizing:border-box">'
+                    + "".join(f'<div class="m6-col" style="height:{35 + (i * 29) % 60}%;animation-delay:-{(i * 0.41) % 3.2:.2f}s;'
+                              f'background:linear-gradient(180deg,rgba(246,193,119,0.7),rgba(246,193,119,0.08))"></div>' for i in range(14)) + "</div>"),
+        "coretan": ('<div style="height:96px;border-radius:14px;background:#fff;display:grid;place-items:center">' + umbrella(120, 80, 9) + "</div>"),
+    }
+    html("""<style>
+@keyframes m6-cyc { 0%, 30% { opacity: 1; } 33%, 97% { opacity: 0; } 100% { opacity: 1; } }
+@keyframes m6-typing { 0% { max-width: 0; } 40%, 90% { max-width: 100%; } 100% { max-width: 0; } }
+.m6-type { display: inline-block; overflow: hidden; white-space: nowrap; border-right: 2px solid #F6C177; animation: m6-typing 6s steps(26) infinite; }
+@keyframes m6-pop { 0%, 38% { opacity: 0; transform: scale(.8); } 45%, 90% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+[class*="st-key-card_"] { position: relative; transition: transform .25s; }
+[class*="st-key-card_"]:hover { transform: translateY(-4px); }
+[class*="st-key-card_"]:hover .m6-card { border-color: rgba(246,193,119,.45); }
+[class*="st-key-card_"] [data-testid="stPageLink"] { position: absolute; inset: 0; z-index: 5; }
+[class*="st-key-card_"] [data-testid="stPageLink"] a { height: 100%; opacity: 0; }
+.st-key-quick_demo [data-testid="stBaseButton-pillsActive"] { position: relative; overflow: visible; }
+.st-key-quick_demo [data-testid="stBaseButton-pillsActive"]::after { content: ""; position: absolute; right: -6px; bottom: -14px; width: 22px; height: 22px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M4 3l15 7-6.5 2L10 19z' fill='%23E9ECEF' stroke='%23101418' stroke-width='1.5' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat;
+  animation: m6-click .9s ease-out both; filter: drop-shadow(0 4px 6px rgba(0,0,0,.6)); }
+@keyframes m6-click { 0% { transform: translate(40px, 30px); opacity: 0; } 60% { transform: none; opacity: 1; } 75% { transform: scale(.85); } 100% { transform: none; } }
+.st-key-quick_demo, .st-key-quick_live, .st-key-pipe { background: rgba(16,20,24,0.66); backdrop-filter: blur(12px); border: 1px solid rgba(255,255,255,0.1); border-radius: 22px; padding: 20px 22px; }
+</style>""")
+    cols = st.columns(4)
+    cards = [("gambar", "image", "Gambar", "MobileNetV2 · batu, gunting, kertas", "image"),
+             ("teks", "text", "Teks", "RoBERTa · sentimen ulasan produk", "text"),
+             ("tabular", "table", "Tabular", "FT-Transformer · pendapatan > $50K", "tabular"),
+             ("coretan", "pen", "Tebak Coretan", "CNN · 10 kelas Quick, Draw!", "doodle")]
+    for col, (key, icon, title, desc, task) in zip(cols, cards):
+        acc = meta(task)["test_accuracy"] * 100
+        with col, st.container(key=f"card_{key}"):
+            html(f'''<div class="m6-card" style="display:flex;flex-direction:column;gap:12px;min-height:330px">{minis[key]}
+<div style="display:flex;align-items:center;gap:10px">{P.ring(acc, icon)}<span style="font-family:'Inter Tight',sans-serif;font-size:19px">{title}</span></div>
+<div class="m6-k" style="line-height:1.45">{desc}</div>
+<div style="margin-top:auto;display:flex;justify-content:space-between;align-items:baseline;gap:8px"><span class="m6-big" style="font-size:30px">{P.count(acc)}</span>
+<span class="m6-k">{P.idn(n_test(task), 0)} data test</span></div><span style="font-size:13px;color:#F6C177">Coba model ini →</span></div>''')
+            st.page_link(PAGES[key], label=f"Coba model {title}")
+
+    quick_try()
+
+    with st.container(key="pipe"):
+        steps = [("Latih di Colab", "Model Modul 5 dilatih ulang, ditambah CNN coretan.", P.idn(sum(n_test(t) for t in ['image', 'text', 'tabular', 'doodle']), 0), "data test dinilai"),
+                 ("Simpan model", "Disimpan ke format yang ringan dimuat.", "4", "file model disimpan"),
+                 ("Muat sekali", "Model dimuat satu kali lalu disimpan di cache.", "4", "model di cache"),
+                 ("Prediksi langsung", "Input diproses persis seperti saat pelatihan.", "4", "halaman prediksi")]
+        stations = "".join(f'<div style="display:flex;flex-direction:column;align-items:center;text-align:center;gap:8px;padding:14px;border-radius:16px;'
+                           f'border:1px solid rgba(255,255,255,.1);background:rgba(16,20,24,.7)"><span class="m6-snum" style="animation:m6-hit 4.6s linear {k * 1.15:.2f}s infinite">{k + 1}</span>'
+                           f'<span style="font-weight:600;font-size:15px">{t}</span><span class="m6-k" style="line-height:1.45">{d}</span>'
+                           f'<span><span class="m6-big" style="font-size:24px;color:#F6C177">{v}</span> <span class="m6-k">{u}</span></span></div>'
+                           for k, (t, d, v, u) in enumerate(steps))
+        packets = "".join(f'<span class="m6-pkt" style="animation-delay:-{i * 0.77:.2f}s"></span>' for i in range(6))
+        html(f'''<div style="display:flex;flex-direction:column;gap:6px;margin-bottom:12px"><span style="font-family:'Inter Tight',sans-serif;font-size:20px">Dari notebook ke web</span>
+<span class="m6-k">Paket data mengalir dari notebook sampai hasil prediksi. Pilih langkah di bawah untuk melihat kodenya.</span></div>
+<div style="position:relative"><div class="m6-hide-sm" aria-hidden="true" style="position:absolute;left:12.5%;right:12.5%;top:29px;height:2px;background:rgba(246,193,119,.22)">{packets}</div>
+<div class="m6-grid" style="--cols:4;--cols-sm:2;position:relative;gap:10px">{stations}</div></div>''')
+        codes = [("model.fit(train_ds, validation_data=val_ds,\n          epochs=EPOCHS, callbacks=[early_stop])",
+                  "Akurasi test: 100% (gambar), 89,0% (teks), 83,2% (tabular), 97,9% (coretan)."),
+                 ('model.save("mobilenetv2_rps.keras")\nquantize_dynamic("roberta.onnx", "roberta_sentiment_int8.onnx",\n                 weight_type=QuantType.QInt8)',
+                  "RoBERTa diubah ke ONNX int8 supaya muat dan cepat di Streamlit Community Cloud."),
+                 ('@st.cache_resource\ndef warm(name):\n    return {"image": inf.image_model, "text": inf.text_session, ...}[name]()',
+                  "Model dimuat sekali saat pertama dipakai, lalu dipakai ulang oleh semua pengunjung."),
+                 ("probs = inf.predict_image(gambar)   # resize 224, normalisasi sama seperti training\nlabel = max(probs, key=probs.get)",
+                  "Hasil dan peluang tiap kelas langsung tampil di halaman model.")]
+        tabs = st.tabs([f"{k + 1} · {s[0]}" for k, s in enumerate(steps)])
+        for tab, (code, note) in zip(tabs, codes):
+            with tab:
+                st.code(code, language="python")
+                st.caption(note)
+
+    html('''<div style="display:flex;flex-direction:column;gap:14px"><span style="font-family:'Inter Tight',sans-serif;font-size:20px">Dua cara deploy</span>
+<div class="m6-grid" style="--cols:2">
+<div class="m6-card" style="display:flex;flex-direction:column;gap:8px"><span style="display:flex;align-items:center;gap:8px"><b>Streamlit</b>
+<span class="m6-chip m6-live"><span class="m6-dot"></span>halaman ini</span></span><span class="m6-k" style="line-height:1.5">Keempat model dalam satu dashboard,
+di-deploy di Streamlit Community Cloud.</span></div>
+<div class="m6-card" style="display:flex;flex-direction:column;gap:8px"><span style="display:flex;align-items:center;gap:8px"><b>Flask</b>
+<span class="m6-chip m6-live"><span class="m6-dot"></span>localhost:5000</span></span><span class="m6-k" style="line-height:1.5">Model tambahan (tebak coretan)
+sebagai web Flask dengan endpoint <code style="color:#F6C177">POST /predict</code>. Jalankan: <code style="color:#F6C177">pdm run python flask_app/app.py</code></span></div>
+</div></div>''')
+
+
+# ================================================================ gambar
 def page_image():
+    chrome("gambar", "image")
     m = meta("image")
-    hero("Task 1 / Klasifikasi gambar", "Batu, gunting, atau kertas?",
-         f"MobileNetV2 hasil transfer learning ImageNet. Akurasi data test {m['test_accuracy'] * 100:.1f}%.")
-    names = {"rock": "Batu", "paper": "Kertas", "scissors": "Gunting"}
-    src = st.segmented_control("Sumber gambar", ["Contoh data test", "Upload foto", "Kamera"], default="Contoh data test")
-    left, right = st.columns([1, 1], gap="large")
-    img, truth = None, None
-    with left:
-        if src == "Upload foto":
-            f = st.file_uploader("Upload foto tangan", type=["png", "jpg", "jpeg", "webp"])
-            img = Image.open(f) if f else None
-        elif src == "Kamera":
-            f = st.camera_input("Foto gestur tanganmu")
-            img = Image.open(f) if f else None
-        else:
-            samples = sorted((inf.MODEL_DIR / "image" / "samples").glob("*.jpg"))
-            if "img_pick" not in st.session_state:
-                st.session_state.img_pick = 0
-            st.caption("Klik salah satu gambar untuk ditebak")
-            grid = st.columns(3)
-            for i, p in enumerate(samples):
-                with grid[i % 3]:
-                    st.image(Image.open(p).resize((150, 150)), width="stretch")
-                    picked = st.session_state.img_pick == i
-                    if st.button("Dipilih" if picked else "Tebak", key=f"pick{i}", width="stretch",
-                                 type="primary" if picked else "secondary"):
-                        st.session_state.img_pick = i
-                        st.rerun()
-            path = samples[st.session_state.img_pick]
-            img, truth = Image.open(path), names.get(path.stem.split("_")[0])
-    with right:
-        if img is None:
-            st.info("Pilih sumber gambar, lalu upload atau ambil foto.")
-            return
-        if src != "Contoh data test":
-            st.image(img, width="stretch")
-        warm("image")
-        probs = inf.predict_image(img)
-        label = max(probs, key=probs.get)
-        note = ""
-        if truth:
-            note = "· label asli " + truth + (" ✓" if names[label] == truth else " ✗")
-        result_box(names.get(label, label), probs[label], WARM, note)
-        prob_bar({names.get(k, k): v for k, v in probs.items()}, WARM, 200)
-        st.caption("Model dilatih dengan gambar tangan berlatar putih polos. Foto asli dengan latar ramai bisa membuat "
-                   "prediksi meleset, dan ini bahan menarik untuk dibahas.")
+    html(P.hero("Task 1 / Klasifikasi gambar", "Batu, gunting, atau kertas?",
+                "Pilih contoh atau unggah foto tangan berlatar putih polos. Garis pindai menandakan model sedang membaca gambar."))
+    card = st.empty()
+    t_try, t_how, t_perf = st.tabs(["Coba", "Cara kerja", "Performa"])
+    with t_try:
+        src = st.segmented_control("Sumber gambar", ["Contoh", "Unggah", "Kamera"], default="Contoh", label_visibility="collapsed")
+        left, right = st.columns([1.1, 1], gap="large")
+        img, truth, uri = None, None, None
+        with left:
+            if src == "Unggah":
+                f = st.file_uploader("Unggah foto tangan", type=["png", "jpg", "jpeg", "webp"])
+                img = Image.open(f).convert("RGB") if f else None
+            elif src == "Kamera":
+                f = st.camera_input("Foto gestur tanganmu")
+                img = Image.open(f).convert("RGB") if f else None
+            else:
+                pick = st.session_state.setdefault("img_pick", 2)
+                img, truth, uri = Image.open(SAMPLES[pick]).convert("RGB"), IMG_NAMES[SAMPLES[pick].stem.split("_")[0]], img_uri(pick)
+            if img is not None:
+                if uri is None:
+                    import io, base64
+                    buf = io.BytesIO()
+                    img.copy().resize((480, int(480 * img.height / img.width))).save(buf, "JPEG", quality=85)
+                    uri = "data:image/jpeg;base64," + base64.b64encode(buf.getvalue()).decode()
+                corners = "".join(f'<span class="m6-corner" style="{pos}"></span>' for pos in [
+                    "left:14px;top:14px;border-left-width:2px;border-top-width:2px", "right:14px;top:14px;border-right-width:2px;border-top-width:2px",
+                    "left:14px;bottom:14px;border-left-width:2px;border-bottom-width:2px", "right:14px;bottom:14px;border-right-width:2px;border-bottom-width:2px"])
+                html(f'<div style="position:relative;border-radius:16px;overflow:hidden;aspect-ratio:4/3;background:#fff">'
+                     f'<img src="{uri}" alt="Gambar yang ditebak" style="width:100%;height:100%;object-fit:contain"><div class="m6-scan"></div>{corners}</div>')
+            if src == "Contoh":
+                html("""<style>[class*="st-key-tile_"] { position: relative; } [class*="st-key-tile_"] .stButton { position: absolute; inset: 0; z-index: 3; }
+[class*="st-key-tile_"] .stButton button { width: 100%; height: 100%; opacity: 0; } [class*="st-key-tile_"] img { border-radius: 12px; border: 2px solid transparent; }
+.st-key-tile_""" + str(st.session_state.img_pick) + """ img { border-color: #F6C177; }</style>""")
+                tiles = st.columns(len(SAMPLES), gap="small")
+                for i, t in enumerate(tiles):
+                    with t, st.container(key=f"tile_{i}"):
+                        html(f'<img src="{img_uri(i, 96)}" alt="" style="width:100%;aspect-ratio:1;object-fit:cover;display:block">')
+                        if st.button(f"Pilih contoh {i + 1}", key=f"tilebtn_{i}"):
+                            st.session_state.img_pick = i
+                            st.rerun()
+        with right:
+            if img is None:
+                st.info("Unggah foto atau ambil foto dengan kamera untuk ditebak.")
+            else:
+                warm("image")
+                probs = timed("image", inf.predict_image, img)
+                label = max(probs, key=probs.get)
+                name = IMG_NAMES.get(label, label)
+                verdict = ""
+                if truth:
+                    good = name == truth
+                    c = OK if good else BAD
+                    verdict = (f'<span class="m6-chip" style="align-self:flex-start;background:{c}22;color:{c};font-weight:600">'
+                               f'{"Benar" if good else "Salah"}, label asli {truth}</span>')
+                order = ["Batu", "Gunting", "Kertas"]
+                pn = {IMG_NAMES[k]: v for k, v in probs.items()}
+                bars = "".join(P.bar(n, pn[n] * 100, OK if n == name else SOFT, bold=n == name) for n in order)
+                html(f'''<div class="m6-card m6-res" style="position:relative;display:flex;flex-direction:column;gap:18px;min-height:420px">
+<div class="m6-skel" aria-hidden="true"><span class="m6-orb"></span>Model sedang membaca gambar…</div>
+<span class="m6-k">Tebakan model</span><div style="font-family:'Inter Tight',sans-serif;font-size:52px;line-height:1">{P.scramble(name)}</div>
+{verdict}{bars}<span class="m6-k" style="margin-top:auto;line-height:1.5">Model dilatih dengan foto tangan berlatar putih polos.
+Foto dengan latar ramai bisa membuat tebakan meleset.</span></div>''')
+    with t_how:
+        how_it_works([("Foto", "Diubah ke 224×224 piksel RGB, sama seperti saat training"),
+                      ("MobileNetV2", "Bobot ImageNet mengekstrak ciri bentuk tangan"),
+                      ("3 kelas", "Lapisan akhir memilih batu, gunting, atau kertas")])
+    with t_perf:
+        performance("image", [("Akurasi test", P.idn(m["test_accuracy"] * 100) + "%"), ("Data test", f"{n_test('image')} gambar"),
+                              ("Salah tebak", str(n_test("image") - int(np.trace(np.array(m["confusion_matrix"])))))], IMG_NAMES)
+    id_card(card, "image", "MobileNetV2", "Klasifikasi gambar · Task 1", ["computer vision", "transfer learning ImageNet", ".keras"],
+            m["test_accuracy"], "semua data test benar" if m["test_accuracy"] == 1 else None)
 
 
-# ---------------------------------------------------------------- teks
+# ================================================================ teks
 def word_importance(text: str, target: int) -> list[tuple[str, float]]:
     """Leave-one-out: seberapa besar peluang kelas tebakan turun kalau satu kata dihapus."""
     words = inf.clean_text(text).split()[:40]
     variants = [" ".join(words[:i] + words[i + 1:]) for i in range(len(words))]
-    P = inf.predict_texts([" ".join(words)] + variants)
-    base = P[0, target]
-    return [(w, float(base - P[i + 1, target])) for i, w in enumerate(words)]
+    Pm = inf.predict_texts([" ".join(words)] + variants)
+    base = Pm[0, target]
+    return [(w, float(base - Pm[i + 1, target])) for i, w in enumerate(words)]
 
 
 def page_text():
+    chrome("teks", "text")
     m = meta("text")
-    hero("Task 2 / Klasifikasi teks", "Ulasan ini positif, netral, atau negatif?",
-         f"RoBERTa sentimen yang di-fine-tune. Akurasi test {m['test_accuracy'] * 100:.1f}% "
-         f"(sebelum fine-tuning {m['accuracy_before_finetune'] * 100:.1f}%).")
-    colors = {"positive": OK, "neutral": "#C3C9CF", "negative": BAD}
-    names = {"positive": "Positif", "neutral": "Netral", "negative": "Negatif"}
-    tab1, tab2 = st.tabs(["Satu ulasan", "Banyak ulasan (CSV)"])
-    with tab1:
-        examples = {
-            "Kecewa": "the keyboard stopped working after two days, very disappointed",
-            "Puas": "this mouse works perfectly and the battery lasts long",
-            "Datar": "it is a laptop stand, it holds the laptop",
-            "Campur": "great sound for the price but the cable feels cheap",
-        }
-        pick = st.pills("Contoh ulasan", list(examples), default="Kecewa")
-        if "txt_src" not in st.session_state or st.session_state.txt_src != pick:
+    html(P.hero("Task 2 / Klasifikasi teks", "Ulasan ini positif, netral, atau negatif?",
+                "Ketik ulasan berbahasa Inggris. Kata yang paling mendorong tebakan akan diberi warna."))
+    gain = (m["test_accuracy"] - m["accuracy_before_finetune"]) * 100
+    card = st.empty()
+    t_try, t_csv, t_how, t_perf = st.tabs(["Coba", "Banyak ulasan (CSV)", "Cara kerja", "Performa"])
+    with t_try:
+        examples = {"Kecewa": "the keyboard stopped working after two days and the keys feel cheap, disappointed",
+                    "Puas": "this mouse works perfectly and the battery lasts long",
+                    "Datar": "it is a laptop stand, it holds the laptop",
+                    "Campur": "great sound for the price but the cable feels cheap"}
+        pick = st.pills("Contoh ulasan", list(examples), default="Kecewa", label_visibility="collapsed")
+        if st.session_state.get("txt_src") != pick:
             st.session_state.txt_src = pick
             if pick:
                 st.session_state.txt = examples[pick]
-        text = st.text_area("Atau tulis ulasanmu sendiri (bahasa Inggris)", key="txt", height=100)
-        if text.strip():
+        left, right = st.columns([1.15, 1], gap="large")
+        with left:
+            text = st.text_area("Ulasan (bahasa Inggris)", key="txt", height=110)
+        if not text.strip():
+            right.info("Tulis ulasan untuk ditebak.")
+        else:
             warm("text")
-            probs = inf.predict_text(text)
+            probs = timed("text", inf.predict_text, text)
             label = max(probs, key=probs.get)
-            c1, c2 = st.columns([1, 1.2], gap="large")
-            with c1:
-                result_box(names[label], probs[label], colors[label])
-            with c2:
-                prob_bar({names[k]: v for k, v in probs.items()}, colors[label], 190)
-
-            st.markdown('<div class="section-title">Kata mana yang paling menentukan?</div>', unsafe_allow_html=True)
-            st.caption(f"Tiap kata dihapus satu per satu, lalu dilihat seberapa besar peluang **{names[label]}** "
-                       "berubah. Warna terang = kata yang mendukung tebakan, biru = kata yang melawannya.")
             target = m["labels"].index(label)
             imp = word_importance(text, target)
             top = max([abs(v) for _, v in imp] + [1e-6])
+            good = {"negative": "242,139,130", "positive": "127,211,168", "neutral": "195,201,207"}[label]
             spans = []
             for w, v in imp:
-                a = min(abs(v) / top, 1.0) * 0.85
-                bg = f"rgba(246,193,119,{a:.2f})" if v > 0 else f"rgba(138,180,248,{a:.2f})"
-                fg = "#101418" if a > 0.45 else INK
-                spans.append(f'<span title="{v * 100:+.1f}%" style="background:{bg};color:{fg}">{html.escape(w)}</span>')
-            st.markdown('<div class="words">' + " ".join(spans) + "</div>", unsafe_allow_html=True)
-            with st.expander("Token yang dibaca RoBERTa"):
-                st.markdown(" ".join(f'<span class="token">{html.escape(t)}</span>' for t in inf.text_tokens(text)),
-                            unsafe_allow_html=True)
-                st.caption("Ġ = penanda spasi di depan kata (byte-level BPE). <s> dan </s> = token awal dan akhir.")
-    with tab2:
-        f = st.file_uploader("Upload CSV berisi kolom teks ulasan", type=["csv"])
+                a = min(abs(v) / top, 1.0) * 0.55
+                bg = f"rgba({good},{a:.2f})" if v > 0 else f"rgba(138,180,248,{a:.2f})"
+                spans.append(f'<span title="{v * 100:+.1f}%" style="background:{bg};border-radius:6px;padding:1px 4px">{P.esc(w)}</span>')
+            with left:
+                html(f'<div class="m6-card" style="font-size:17px;line-height:2">{" ".join(spans)}</div>')
+                st.caption(f"Warna = kata yang mendorong ke **{SENT_NAMES[label]}**, biru = kata yang melawannya. "
+                           "Tiap kata dihapus satu per satu lalu dilihat seberapa besar peluangnya berubah.")
+                with st.expander("Token yang dibaca RoBERTa"):
+                    html(" ".join(f'<span class="m6-tag" style="font-family:monospace;display:inline-block;margin:2px">{P.esc(t)}</span>'
+                                  for t in inf.text_tokens(text)))
+                    st.caption("Ġ = penanda spasi di depan kata (byte-level BPE). <s> dan </s> = token awal dan akhir.")
+            pos = (probs["positive"] - probs["negative"] + 1) / 2 * 100
+            col = SENT_COLORS[label]
+            bars = "".join(P.bar(SENT_NAMES[k], probs[k] * 100, SENT_COLORS[k], bold=k == label) for k in ["negative", "neutral", "positive"])
+            with right:
+                html(f'''<div class="m6-card m6-res" style="display:flex;flex-direction:column;gap:16px">
+<div style="font-family:'Inter Tight',sans-serif;font-size:44px;line-height:1;color:{col}">{P.scramble(SENT_NAMES[label])}</div>
+<span class="m6-k">Posisi sentimen</span>
+<div style="position:relative;height:14px;border-radius:99px;background:linear-gradient(90deg,#F28B82,#9AA3AD 50%,#7FD3A8)">
+<span style="position:absolute;left:{pos:.1f}%;top:-7px;width:4px;height:28px;margin-left:-2px;border-radius:4px;background:#fff;box-shadow:0 0 12px #fff;
+animation:m6-slide 1s cubic-bezier(.2,.7,.2,1) .85s both"></span></div>
+<div class="m6-k" style="display:flex;justify-content:space-between"><span>Negatif</span><span>Netral</span><span>Positif</span></div>{bars}</div>
+<style>@keyframes m6-slide {{ from {{ left: 50%; }} }}</style>''')
+    with t_csv:
+        f = st.file_uploader("Unggah CSV berisi kolom teks ulasan", type=["csv"])
         if f:
             df = pd.read_csv(f)
             col = st.selectbox("Kolom teks", df.columns)
@@ -301,189 +575,332 @@ def page_text():
                 warm("text")
                 texts = df[col].fillna("").astype(str).tolist()[:500]
                 bar = st.progress(0.0, text="Menganalisis…")
-                P = []
+                Ps = []
                 for i in range(0, len(texts), 32):
-                    P.append(inf.predict_texts(texts[i:i + 32]))
+                    Ps.append(inf.predict_texts(texts[i:i + 32]))
                     bar.progress(min(1.0, (i + 32) / len(texts)), text=f"Menganalisis {min(i + 32, len(texts))}/{len(texts)} ulasan")
-                P = np.concatenate(P)
+                Pm = np.concatenate(Ps)
                 out = df.head(len(texts)).copy()
-                out["prediksi"] = [names[m["labels"][i]] for i in P.argmax(1)]
-                out["keyakinan"] = P.max(1).round(3)
+                out["prediksi"] = [SENT_NAMES[m["labels"][i]] for i in Pm.argmax(1)]
+                out["keyakinan"] = Pm.max(1).round(3)
                 counts = out["prediksi"].value_counts()
                 fig = go.Figure(go.Pie(labels=counts.index, values=counts.values, hole=0.6,
-                                       marker=dict(colors=[{"Positif": OK, "Netral": "#C3C9CF", "Negatif": BAD}[k]
-                                                           for k in counts.index])))
+                                       marker=dict(colors=[{"Positif": OK, "Netral": SOFT, "Negatif": BAD}[k] for k in counts.index])))
                 chart_layout(fig, 300, title="Komposisi sentimen")
                 st.dataframe(out, width="stretch")
                 st.download_button("Unduh hasil (CSV)", out.to_csv(index=False), "hasil_sentimen.csv", "text/csv")
+    with t_how:
+        how_it_works([("Ulasan", "Dibersihkan lalu dipecah jadi token, maksimal 128"),
+                      ("RoBERTa", "Membaca konteks seluruh kalimat (ONNX int8)"),
+                      ("3 kelas", "Negatif, netral, atau positif")])
+    with t_perf:
+        performance("text", [("Akurasi test", P.idn(m["test_accuracy"] * 100) + "%"), ("Macro F1", P.idn(m["macro_f1"], 3)),
+                             ("Sebelum fine-tune", P.idn(m["accuracy_before_finetune"] * 100) + "%")], SENT_NAMES)
+    id_card(card, "text", "RoBERTa-base", "Klasifikasi sentimen · Task 2", ["NLP", "fine-tuned", "ONNX int8"], m["test_accuracy"],
+            f"+{P.idn(gain)} poin vs sebelum fine-tune")
 
 
-# ---------------------------------------------------------------- tabular
+# ================================================================ tabular
+TAB_LABELS = {"age": "Umur", "workclass": "Jenis pekerjaan", "fnlwgt": "Bobot sensus (fnlwgt)", "educational-num": "Lama pendidikan",
+              "marital-status": "Status pernikahan", "occupation": "Pekerjaan", "relationship": "Hubungan keluarga", "race": "Ras",
+              "gender": "Jenis kelamin", "capital-gain": "Capital gain ($)", "capital-loss": "Capital loss ($)",
+              "hours-per-week": "Jam kerja per minggu", "native-country": "Negara asal"}
+
+
+def gauge(prob: float, prev: float) -> str:
+    import math
+    ticks = "".join(f'<line x1="{130 + 92 * math.cos(math.pi * (1 - t / 10)):.1f}" y1="{135 - 92 * math.sin(math.pi * (1 - t / 10)):.1f}" '
+                    f'x2="{130 + 84 * math.cos(math.pi * (1 - t / 10)):.1f}" y2="{135 - 84 * math.sin(math.pi * (1 - t / 10)):.1f}" '
+                    'stroke="rgba(255,255,255,0.3)" stroke-width="1.5"/>' for t in range(11))
+    deg, pdeg = -90 + prob * 180, -90 + prev * 180
+    col = OK if prob > 0.5 else WARM
+    arc = ('<path d="M20 135 A110 110 0 0 1 240 135" fill="none" stroke="rgba(255,255,255,0.1)" stroke-width="16" stroke-linecap="round"/>'
+           f'<path class="a" d="M20 135 A110 110 0 0 1 240 135" fill="none" stroke="{col}" stroke-width="16" stroke-linecap="round" pathLength="100"/>'
+           + ticks)
+    arc_css = (f".a{{stroke-dasharray:{prob * 100:.1f} 100;animation:arc 1.2s cubic-bezier(.2,.7,.2,1) both}}"
+               f"@keyframes arc{{from{{stroke-dasharray:{prev * 100:.1f} 100}}}}")
+    return f'''<style>@keyframes m6-needle {{ from {{ transform: rotate({pdeg:.1f}deg); }} }}</style>
+<div style="position:relative;width:260px;height:150px;margin:0 auto">{P.svg_img(arc, 260, 150, css=arc_css)}
+<span style="position:absolute;left:50%;bottom:16px;width:3px;height:100px;margin-left:-1.5px;border-radius:3px;background:#E9ECEF;transform-origin:50% 100%;
+transform:rotate({deg:.1f}deg);animation:m6-needle 1.2s cubic-bezier(.2,.9,.3,1.2) both;box-shadow:0 0 12px rgba(233,236,239,.5)"></span>
+<span style="position:absolute;left:50%;bottom:8px;width:16px;height:16px;margin-left:-8px;border-radius:50%;background:#E9ECEF"></span></div>
+<div style="text-align:center"><div class="m6-big" style="font-size:48px;line-height:1">{P.idn(prob * 100, 0)}%</div>
+<div class="m6-k">peluang pendapatan di atas $50K per tahun</div></div>'''
+
+
 def page_tabular():
+    chrome("tabular", "tabular")
     m, p = meta("tabular"), inf.tabular_prep()
-    hero("Task 3 / Klasifikasi tabular", "Apakah pendapatannya di atas $50K per tahun?",
-         f"FT-Transformer dengan pre-training self-supervised. Akurasi test {m['test_accuracy'] * 100:.1f}%, "
-         f"macro F1 {m['macro_f1']:.3f}. Geser nilainya, prediksi berubah langsung.")
-    labels = {"age": "Umur", "workclass": "Jenis pekerjaan", "fnlwgt": "Bobot sensus (fnlwgt)",
-              "educational-num": "Lama pendidikan (level 1–16)", "marital-status": "Status pernikahan",
-              "occupation": "Pekerjaan", "relationship": "Hubungan keluarga", "race": "Ras", "gender": "Jenis kelamin",
-              "capital-gain": "Capital gain ($)", "capital-loss": "Capital loss ($)", "hours-per-week": "Jam kerja/minggu",
-              "native-country": "Negara asal"}
+    html(P.hero("Task 3 / Klasifikasi tabular", "Pendapatannya di atas $50K per tahun?",
+                "Geser data orang di kiri, peluangnya berubah langsung. Batang di latar bergerak seperti data yang terus mengalir."))
+    card = st.empty()
+    t_try, t_how, t_perf = st.tabs(["Coba", "Cara kerja", "Performa"])
     examples = m.get("examples", [])
-    if "tab_row" not in st.session_state:
-        st.session_state.tab_row = dict(examples[0]) if examples else {}
-    c_a, c_b = st.columns([1, 3])
-    if c_a.button("Isi contoh data asli", width="stretch"):
-        st.session_state.tab_row = dict(random.choice(examples))
-        for f in p["features"]:
-            st.session_state.pop(f"in_{f}", None)
-        st.rerun()
-    row = st.session_state.tab_row
-    if row.get(p["target"]) is not None:
-        c_b.caption(f"Contoh dari data asli, label sebenarnya: **{'>$50K' if int(row[p['target']]) == 1 else '≤$50K'}**")
-
-    left, right = st.columns([1.25, 1], gap="large")
-    vals = {}
-    with left:
-        g = st.columns(2)
-        for i, f in enumerate(p["features"]):
-            with g[i % 2]:
-                if f in p["cat_cols"]:
-                    opts = p["encoders"][f]
-                    cur = row.get(f) if row.get(f) in opts else opts[0]
-                    vals[f] = st.selectbox(labels.get(f, f), opts, index=opts.index(cur), key=f"in_{f}")
-                else:
-                    lo, hi, med = (int(x) for x in p["num_ranges"][f])
-                    cur = int(row.get(f, med) if row.get(f) is not None else med)
-                    if f in ("age", "educational-num", "hours-per-week"):
-                        vals[f] = st.slider(labels.get(f, f), lo, hi, cur, key=f"in_{f}")
-                    else:
-                        vals[f] = st.number_input(labels.get(f, f), lo, hi, cur, step=1, key=f"in_{f}")
-    with right:
-        warm("tabular")
-        prob = float(inf.predict_tabular([vals])[0])
-        hi_ = prob > 0.5
-        result_box(">$50K" if hi_ else "≤$50K", prob if hi_ else 1 - prob, OK if hi_ else COOL)
-        fig = go.Figure(go.Indicator(mode="gauge+number", value=prob * 100, number=dict(suffix="%", font=dict(size=40)),
-                                     title=dict(text="Peluang >$50K", font=dict(size=14)),
-                                     gauge=dict(axis=dict(range=[0, 100], tickcolor=MUTED), bar=dict(color=WARM),
-                                                bgcolor="rgba(255,255,255,0.05)", borderwidth=0,
-                                                threshold=dict(line=dict(color=INK, width=2), value=50))))
-        chart_layout(fig, 230, margin=dict(l=20, r=20, t=40, b=0))
+    with t_try:
+        if "tab_row" not in st.session_state:
+            st.session_state.tab_row = dict(examples[0]) if examples else {}
+        row = st.session_state.tab_row
+        left, right = st.columns([1.1, 1], gap="large")
+        vals = {}
+        with left:
+            c1, c2 = st.columns([1, 1.4], vertical_alignment="center")
+            if c1.button("Isi contoh data asli", width="stretch"):
+                st.session_state.tab_row = dict(random.choice(examples))
+                for f in p["features"]:
+                    st.session_state.pop(f"in_{f}", None)
+                st.rerun()
+            if row.get(p["target"]) is not None:
+                c2.caption(f"Label sebenarnya contoh ini: **{'> $50K' if int(row[p['target']]) == 1 else '≤ $50K'}**")
+            for f in ["age", "educational-num", "hours-per-week"]:
+                lo, hi, med = (int(x) for x in p["num_ranges"][f])
+                cur = int(row.get(f, med) if row.get(f) is not None else med)
+                vals[f] = st.slider(TAB_LABELS[f], lo, hi, cur, key=f"in_{f}")
+            opts = p["encoders"]["marital-status"]
+            cur = row.get("marital-status") if row.get("marital-status") in opts else opts[0]
+            vals["marital-status"] = st.selectbox(TAB_LABELS["marital-status"], opts, index=opts.index(cur), key="in_marital-status")
+            with st.expander("Kolom lainnya"):
+                g = st.columns(2)
+                rest = [f for f in p["features"] if f not in vals]
+                for i, f in enumerate(rest):
+                    with g[i % 2]:
+                        if f in p["cat_cols"]:
+                            opts = p["encoders"][f]
+                            cur = row.get(f) if row.get(f) in opts else opts[0]
+                            vals[f] = st.selectbox(TAB_LABELS.get(f, f), opts, index=opts.index(cur), key=f"in_{f}")
+                        else:
+                            lo, hi, med = (int(x) for x in p["num_ranges"][f])
+                            cur = int(row.get(f, med) if row.get(f) is not None else med)
+                            vals[f] = st.number_input(TAB_LABELS.get(f, f), lo, hi, cur, step=1, key=f"in_{f}")
+        with right:
+            warm("tabular")
+            prob = float(timed("tabular", inf.predict_tabular, [vals])[0])
+            prev = st.session_state.get("tab_prev", 0.0)
+            st.session_state.tab_prev = prob
+            imp = pd.Series(m["importance"]).clip(lower=0).sort_values(ascending=False).head(6)
+            mx = imp.max()
+            rows = ""
+            for f, v in imp.items():
+                r = v / mx
+                lvl, c = ("Tinggi", WARM) if r > 0.7 else (("Sedang", SOFT) if r > 0.3 else ("Rendah", MUTED))
+                rows += (f'<div style="display:grid;grid-template-columns:minmax(0,1fr) 64px 90px;gap:10px;align-items:center;font-size:13px">'
+                         f'<span>{TAB_LABELS.get(f, f)}</span><span style="font-size:11px;color:{c};border:1px solid {c}55;border-radius:99px;'
+                         f'text-align:center;padding:2px 0">{lvl}</span><div class="m6-track" style="height:6px"><div class="m6-fill" style="width:{r * 100:.0f}%;background:{c}"></div></div></div>')
+            html(f'<div class="m6-card" style="display:flex;flex-direction:column;gap:16px">{gauge(prob, prev)}'
+                 f'<div style="display:flex;flex-direction:column;gap:10px"><span class="m6-k">Faktor paling berpengaruh (permutation importance, data test)</span>{rows}</div></div>')
         num_opts = [f for f in p["num_cols"] if f != "fnlwgt"]
-        f = st.selectbox("Simulasi what-if: ubah satu fitur", num_opts, format_func=lambda x: labels.get(x, x),
+        f = st.selectbox("Simulasi what-if: ubah satu kolom, lihat peluangnya", num_opts, format_func=lambda x: TAB_LABELS.get(x, x),
                          index=num_opts.index("educational-num"))
         lo, hi, _ = p["num_ranges"][f]
         xs = np.linspace(lo, min(hi, 100000 if "capital" in f else hi), 30)
         probs = inf.predict_tabular([{**vals, f: x} for x in xs])
-        fig = go.Figure(go.Scatter(x=xs, y=probs * 100, mode="lines", line=dict(color=WARM, width=3),
-                                   hovertemplate="%{x:.0f} → %{y:.1f}%<extra></extra>"))
+        fig = go.Figure(go.Scatter(x=xs, y=probs * 100, mode="lines", line=dict(color=WARM, width=3), fill="tozeroy",
+                                   fillcolor="rgba(246,193,119,0.08)", hovertemplate="%{x:.0f} → %{y:.1f}%<extra></extra>"))
         fig.add_hline(y=50, line_dash="dot", line_color=MUTED)
         fig.add_vline(x=vals[f], line_color=INK)
-        chart_layout(fig, 240, yaxis_title="P(>50K) %", xaxis_title=labels.get(f, f), showlegend=False)
+        chart_layout(fig, 260, yaxis_title="Peluang > $50K (%)", xaxis_title=TAB_LABELS.get(f, f), showlegend=False)
+    with t_how:
+        how_it_works([("13 kolom", "Angka dinormalisasi (log1p + scaler), kategori diubah jadi embedding"),
+                      ("Transformer", "Attention mencari hubungan antar kolom"),
+                      ("Peluang", "Di atas atau di bawah $50K per tahun")])
+    with t_perf:
+        performance("tabular", [("Akurasi test", P.idn(m["test_accuracy"] * 100) + "%"), ("Macro F1", P.idn(m["macro_f1"], 3)),
+                                ("Data test", f"{P.idn(n_test('tabular'), 0)} orang")], {"<=50K": "≤ $50K", ">50K": "> $50K"})
+    id_card(card, "tabular", "FT-Transformer", "Klasifikasi tabular · Task 3", ["tabular", "transformer", "dilatih dari nol"], m["test_accuracy"])
 
 
-# ---------------------------------------------------------------- extra: coretan
+# ================================================================ extra: coretan
 def page_doodle():
+    chrome("coretan", "doodle")
     m = meta("doodle")
-    n_total = f"{m['n_per_class'] * len(m['classes']):,}".replace(",", ".")
-    hero("Extra model / Dataset baru", "Gambar sesuatu, AI menebaknya",
-         f"CNN yang dilatih dari nol dengan {n_total} coretan Google Quick, Draw!. Akurasi test "
-         f"{m['test_accuracy'] * 100:.1f}% (baseline MLP {m['baseline_mlp_accuracy'] * 100:.1f}%). "
-         "Tebakan muncul otomatis setiap kamu selesai menarik garis.")
+    mlp_meta = inf.load_json("doodle", "baseline_mlp_meta.json")
+    mlp_acc = mlp_meta["test_accuracy"] if mlp_meta else m["baseline_mlp_accuracy"]
     if "challenge" not in st.session_state:
         st.session_state.challenge = random.choice(m["labels_id"])
-    c1, c2 = st.columns([3, 1])
-    c1.markdown(f'<div style="font-size:1.15rem">Tantangan: gambar <b style="color:{WARM}">{st.session_state.challenge}</b></div>',
-                unsafe_allow_html=True)
-    if c2.button("Ganti tantangan", width="stretch"):
-        st.session_state.challenge = random.choice([x for x in m["labels_id"] if x != st.session_state.challenge])
-        st.rerun()
-    st.caption("Pilihan benda: " + ", ".join(m["labels_id"]))
-    left, right = st.columns([1, 1], gap="large")
-    with left:
-        value = _doodle(key="doodle", default=None)
-    with right:
-        if not value:
-            st.info("Mulai menggambar di kanvas. Tebakan langsung muncul di sini.")
-            return
-        warm("doodle")
-        probs, arr = inf.predict_doodle(inf.image_from_data_url(value["png"]))
-        if not probs:
-            st.info("Kanvas kosong. Mulai menggambar.")
-            return
-        top = sorted(probs.items(), key=lambda kv: -kv[1])
-        hit = top[0][0] == st.session_state.challenge
-        result_box(top[0][0], top[0][1], OK if hit else WARM, "· tantangan berhasil!" if hit else "")
-        prob_bar(dict(top[:5]), OK if hit else WARM, 210)
-        with st.expander("Apa yang dilihat model? (28×28 piksel)"):
-            st.image(Image.fromarray((arr * 255).astype("uint8")).resize((168, 168), Image.NEAREST))
-            st.caption("Coretanmu dipotong, dibuat persegi, diperkecil ke 28×28, dan warnanya dibalik "
-                       "agar sama dengan format data Quick, Draw!.")
+        st.session_state.score = []
+    ch = st.session_state.challenge
+    html(P.hero("Model tambahan / Quick, Draw!", f"Gambar {ch.lower()}",
+                "Tantangan acak dari 10 kelas. Model menebak setiap kamu selesai menarik satu garis.", rec=True))
+    card = st.empty()
+    t_try, t_how, t_perf = st.tabs(["Coba", "Cara kerja", "Performa"])
+    with t_try:
+        a, b, c = st.columns([1.3, 1, 1], vertical_alignment="center")
+        a.html(f'<span class="m6-chip" style="border:1px solid rgba(246,193,119,0.5);color:#F6C177;font-size:14px;padding:7px 14px">Tantangan: {ch}</span>')
+        sc = st.session_state.score
+        if b.button("Ganti tantangan", width="stretch"):
+            st.session_state.score = (sc + [bool(st.session_state.get("hit"))])[-8:]
+            st.session_state.challenge = random.choice([x for x in m["labels_id"] if x != ch])
+            st.session_state.hit = False
+            st.rerun()
+        segs = "".join(f'<span style="flex:1;height:6px;border-radius:99px;background:{OK if s else BAD}"></span>' for s in sc) or \
+            '<span class="m6-k">belum ada tantangan selesai</span>'
+        c.html(f'<div style="display:flex;flex-direction:column;gap:6px"><span class="m6-k">Skor sesi ini: {sum(sc)} dari {len(sc)} berhasil</span>'
+               f'<div style="display:flex;gap:4px">{segs}</div></div>')
+        left, right = st.columns([1, 1], gap="large")
+        with left:
+            value = _doodle(key="doodle", default=None)
+        arr = None
+        with right:
+            probs = {}
+            if value:
+                warm("doodle")
+                probs, arr = timed("doodle", inf.predict_doodle, inf.image_from_data_url(value["png"]))
+            if not probs:
+                html('<div class="m6-card" style="min-height:300px;display:grid;place-items:center;text-align:center">'
+                     '<span class="m6-k">Mulai menggambar di kanvas.<br>Tebakan muncul di sini setiap garis selesai.</span></div>')
+            else:
+                top = sorted(probs.items(), key=lambda kv: -kv[1])
+                hit = top[0][0] == ch
+                st.session_state.hit = hit
+                col = OK if hit else WARM
+                label = top[0][0] + ("!" if hit else "?")
+                bars = "".join(P.bar(n, v * 100, OK if (n == ch) else SOFT, bold=i == 0) for i, (n, v) in enumerate(top[:3]))
+                html(f'''<div class="m6-card" style="display:flex;flex-direction:column;gap:16px;min-height:300px"><span class="m6-k">Tebakan langsung</span>
+<div style="font-family:Recursive,'Inter Tight',sans-serif;font-size:44px;line-height:1;color:{col}">{P.scramble(label)}</div>{bars}
+<span class="m6-k">{"Tantangan berhasil! Tekan Ganti tantangan untuk lanjut." if hit else "Belum cocok dengan tantangan, coba tambah detail."}</span></div>''')
+        if arr is not None:
+            mlp_probs = inf.predict_doodle_mlp(arr)
+            if mlp_probs:
+                def side(title, acc, pr, good):
+                    t2 = sorted(pr.items(), key=lambda kv: -kv[1])[:2]
+                    border = "rgba(127,211,168,0.4)" if good else "rgba(255,255,255,0.12)"
+                    return (f'<div style="display:flex;flex-direction:column;gap:10px;padding:16px;border-radius:16px;border:1px solid {border}">'
+                            f'<div style="display:flex;justify-content:space-between"><b>{title}</b><span class="m6-k">akurasi test {P.idn(acc * 100)}%</span></div>'
+                            + "".join(P.bar(n, v * 100, OK if i == 0 and good else (SOFT if i == 0 else BAD), bold=i == 0) for i, (n, v) in enumerate(t2)) + "</div>")
+                cnn_top, mlp_top = max(probs, key=probs.get), max(mlp_probs, key=mlp_probs.get)
+                html(f'''<div class="m6-card" style="display:flex;flex-direction:column;gap:14px"><span style="font-family:'Inter Tight',sans-serif;font-size:20px">
+Coretan yang sama, dua model</span><div class="m6-grid" style="--cols:2">{side("CNN 3 blok", m["test_accuracy"], probs, True)}
+{side("Baseline MLP", mlp_acc, mlp_probs, mlp_top == cnn_top)}</div><span class="m6-k" style="line-height:1.5">MLP melihat piksel satu per satu tanpa
+memahami bentuk, sedangkan CNN mengenali lengkungan dan garis. Itu sebabnya akurasi CNN lebih tinggi.</span></div>''')
+            with st.expander("Apa yang dilihat model? (28×28 piksel)"):
+                st.image(Image.fromarray((arr * 255).astype("uint8")).resize((168, 168), Image.NEAREST))
+                st.caption("Coretanmu dipotong, dibuat persegi, diperkecil ke 28×28, dan warnanya dibalik agar sama dengan format Quick, Draw!.")
+        html('''<div class="m6-card" style="display:flex;gap:20px;flex-wrap:wrap;align-items:center">
+<div style="flex:1 1 280px;display:flex;flex-direction:column;gap:10px"><span style="display:flex;align-items:center;gap:8px">
+<span style="font-family:'Inter Tight',sans-serif;font-size:20px">Versi Flask</span><span class="m6-chip m6-live"><span class="m6-dot"></span>deploy kedua</span></span>
+<span style="color:#C3C9CF;line-height:1.55;font-size:14px">Model coretan yang sama juga berjalan sebagai web Flask terpisah. Kanvas dikirim ke endpoint
+<code style="color:#F6C177">POST /predict</code>, hasilnya kembali dalam format JSON.</span>
+<pre class="m6-code"><code>pdm run python flask_app/app.py
+# buka http://localhost:5000</code></pre></div>
+<div style="flex:1 1 260px;border-radius:14px;overflow:hidden;border:1px solid rgba(255,255,255,0.14);background:#0B0E11">
+<div style="display:flex;align-items:center;gap:6px;padding:8px 10px;border-bottom:1px solid rgba(255,255,255,0.08)">
+<span style="width:8px;height:8px;border-radius:50%;background:#F28B82"></span><span style="width:8px;height:8px;border-radius:50%;background:#F6C177"></span>
+<span style="width:8px;height:8px;border-radius:50%;background:#7FD3A8"></span><span style="margin-left:8px;font-size:11px;color:#9AA3AD;border-radius:6px;padding:2px 8px;
+background:rgba(255,255,255,0.05)">localhost:5000/predict</span></div><div style="display:flex;gap:10px;padding:12px;align-items:center">
+<div style="flex:0 0 90px;height:90px;border-radius:8px;background:#fff;display:grid;place-items:center">''' + umbrella(70, 60, 10) + '''</div><div style="flex:1;display:flex;flex-direction:column;gap:6px;font-size:12px">
+<span style="color:#9AA3AD">respons JSON</span><code style="color:#7FD3A8;font-size:12px;line-height:1.5">{"top": "Payung",<br>&nbsp;"probs": {...},<br>&nbsp;"bitmap": [...]}</code></div></div></div></div>''')
+    with t_how:
+        how_it_works([("Coretan", "Dipotong, ditengahkan, diperkecil jadi 28×28"),
+                      ("CNN", "3 blok konvolusi mengenali bentuk garis dan lengkungan"),
+                      ("10 kelas", ", ".join(m["labels_id"][:4]) + ", … " + m["labels_id"][-1])])
+    with t_perf:
+        performance("doodle", [("Akurasi test CNN", P.idn(m["test_accuracy"] * 100) + "%"), ("Baseline MLP", P.idn(mlp_acc * 100) + "%"),
+                               ("Data test", f"{P.idn(n_test('doodle'), 0)} coretan")], top=10)
+    id_card(card, "doodle", "CNN 3 blok", "Model tambahan · dataset baru", ["model tambahan", "Quick, Draw!", "juga di Flask"],
+            m["test_accuracy"], f"+{P.idn((m['test_accuracy'] - mlp_acc) * 100)} poin vs baseline MLP")
 
 
-# ---------------------------------------------------------------- evaluasi
+# ================================================================ evaluasi
 def page_eval():
-    hero("Evaluasi", "Seberapa bagus tiap model?",
-         "Metrik data test, kurva training, dan confusion matrix. Arahkan kursor ke grafik untuk melihat angkanya.")
+    chrome("evaluasi", "eval")
+    html(P.hero("Evaluasi", "Seberapa bagus tiap model, dan di mana salahnya?",
+                "Perbandingan semua model, peta data coretan, lalu detail tiap model: kurva training, confusion matrix, dan kesalahan yang paling sering."))
     rows = []
-    for key, name in [("image", "Gambar / MobileNetV2"), ("text", "Teks / RoBERTa"),
-                      ("tabular", "Tabular / FT-Transformer"), ("doodle", "Extra / CNN coretan")]:
+    for key, name in [("image", "Gambar / MobileNetV2"), ("text", "Teks / RoBERTa"), ("tabular", "Tabular / FT-Transformer"), ("doodle", "Coretan / CNN")]:
         mm = meta(key)
-        rows.append({"Model": name, "Akurasi test": mm["test_accuracy"],
-                     "Macro F1": round(mm["report"]["macro avg"]["f1-score"], 4)})
+        rows.append({"Model": name, "Akurasi": mm["test_accuracy"], "Macro F1": mm["report"]["macro avg"]["f1-score"]})
     df = pd.DataFrame(rows)
     fig = go.Figure()
-    fig.add_trace(go.Bar(name="Akurasi", x=df["Model"], y=df["Akurasi test"] * 100, marker_color=WARM,
-                         text=[f"{v * 100:.1f}" for v in df["Akurasi test"]], textposition="outside"))
+    fig.add_trace(go.Bar(name="Akurasi", x=df["Model"], y=df["Akurasi"] * 100, marker_color=WARM,
+                         text=[P.idn(v * 100) for v in df["Akurasi"]], textposition="outside"))
     fig.add_trace(go.Bar(name="Macro F1", x=df["Model"], y=df["Macro F1"] * 100, marker_color=COOL,
-                         text=[f"{v * 100:.1f}" for v in df["Macro F1"]], textposition="outside"))
-    chart_layout(fig, 300, barmode="group", yaxis=dict(range=[0, 110], title="%"), legend=dict(orientation="h", y=1.15))
+                         text=[P.idn(v * 100) for v in df["Macro F1"]], textposition="outside"))
+    chart_layout(fig, 300, barmode="group", yaxis=dict(range=[0, 112], title="%"), legend=dict(orientation="h", y=1.15))
 
-    choice = st.segmented_control("Lihat detail", ["Gambar", "Teks", "Tabular", "Extra"], default="Gambar")
-    key = {"Gambar": "image", "Teks": "text", "Tabular": "tabular", "Extra": "doodle"}[choice or "Gambar"]
-    mm = meta(key)
-    labels = mm.get("class_names") or mm.get("labels_id") or ([l.capitalize() for l in mm["labels"]] if "labels" in mm
-                                                              else ["≤50K", ">50K"])
-    c1, c2 = st.columns(2, gap="large")
-    with c1:
-        h = mm["history"]
+    emb = inf.load_json("doodle", "embedding_2d.json")
+    if emb:
+        html('''<div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap;margin-top:6px">
+<span style="font-family:'Inter Tight',sans-serif;font-size:20px">Peta data coretan</span><span class="m6-k">''' + P.esc(emb["method"]) +
+             ''' · 150 coretan test per kelas</span></div>''')
+        palette = ["#F28B82", "#F6C177", "#8AB4F8", "#B4A7F5", "#7FD3A8", "#E9A7C9", "#5FC4C9", "#D9C38A", "#9CCB7A", "#C3C9CF"]
+        x, y, lab, pred = map(np.array, (emb["x"], emb["y"], emb["label"], emb["pred"]))
+        names = emb["labels_id"]
         fig = go.Figure()
-        for k, color, dash in [("accuracy", COOL, None), ("val_accuracy", WARM, None),
-                               ("loss", COOL, "dot"), ("val_loss", WARM, "dot")]:
-            if k in h:
-                fig.add_trace(go.Scatter(y=h[k], x=list(range(1, len(h[k]) + 1)), name=k,
-                                         line=dict(color=color, dash=dash, width=2.5)))
-        chart_layout(fig, 340, title="Kurva training", xaxis_title="Epoch", legend=dict(orientation="h", y=-0.3))
+        for k, n in enumerate(names):
+            s = lab == k
+            fig.add_trace(go.Scattergl(x=x[s], y=y[s], mode="markers", name=n,
+                                       marker=dict(size=6, color=palette[k], opacity=0.85, line=dict(width=0)),
+                                       customdata=np.array([names[p] for p in pred[s]]),
+                                       hovertemplate=f"asli: {n}<br>tebakan CNN: %{{customdata}}<extra></extra>"))
+        wrong = lab != pred
+        fig.add_trace(go.Scattergl(x=x[wrong], y=y[wrong], mode="markers", name="salah tebak",
+                                   marker=dict(size=11, color="rgba(0,0,0,0)", line=dict(width=1.5, color="#FFFFFF")), hoverinfo="skip"))
+        fig.update_xaxes(visible=False)
+        fig.update_yaxes(visible=False)
+        chart_layout(fig, 460, legend=dict(orientation="h", y=-0.05), margin=dict(l=0, r=0, t=10, b=10))
+        st.caption("Tiap titik satu coretan dari data test. Kelas yang sering tertukar letaknya berdekatan. "
+                   "Lingkaran putih = coretan yang salah ditebak CNN. Arahkan kursor untuk melihat label asli dan tebakannya.")
+
+    choice = st.pills("Lihat detail model", ["Gambar", "Teks", "Tabular", "Tebak Coretan"], default="Tebak Coretan")
+    key = {"Gambar": "image", "Teks": "text", "Tabular": "tabular", "Tebak Coretan": "doodle"}[choice or "Tebak Coretan"]
+    mm = meta(key)
+    labels = {"image": [IMG_NAMES[c] for c in mm.get("class_names", [])], "text": [SENT_NAMES[l] for l in mm.get("labels", [])],
+              "tabular": ["≤ $50K", "> $50K"], "doodle": mm.get("labels_id", [])}[key]
+    tiles = [("Akurasi test", P.idn(mm["test_accuracy"] * 100) + "%", None),
+             ("Macro F1", P.idn(mm["report"]["macro avg"]["f1-score"], 3), None),
+             ("Data test", P.idn(n_test(key), 0), None)]
+    if key == "doodle":
+        mlp_meta = inf.load_json("doodle", "baseline_mlp_meta.json")
+        mlp_acc = mlp_meta["test_accuracy"] if mlp_meta else mm["baseline_mlp_accuracy"]
+        tiles[0] = ("Akurasi test", tiles[0][1], f"+{P.idn((mm['test_accuracy'] - mlp_acc) * 100)} poin vs MLP")
+        tiles[2] = ("Baseline MLP", P.idn(mlp_acc * 100) + "%", None)
+    if key == "text":
+        tiles[0] = ("Akurasi test", tiles[0][1], f"+{P.idn((mm['test_accuracy'] - mm['accuracy_before_finetune']) * 100)} poin vs sebelum fine-tune")
+    html('<div class="m6-grid" style="--cols:3">' + "".join(
+        f'<div class="m6-card"><div class="m6-k" style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap">{k}'
+        + (f'<span class="m6-chip m6-delta">▲ {d}</span>' if d else "") + f'</div><div class="m6-big" style="font-size:34px">{v}</div></div>'
+        for k, v, d in tiles) + "</div>")
+
+    cm = np.array(mm["confusion_matrix"])
+    c1, c2 = st.columns([1.4, 1], gap="large")
+    with c1:
+        fig = go.Figure(go.Heatmap(z=np.log1p(cm), x=labels, y=labels, showscale=False, text=cm, texttemplate="%{text}",
+                                   colorscale=[[0, "rgba(246,193,119,0.03)"], [0.5, "rgba(246,193,119,0.35)"], [1, "#F6C177"]],
+                                   textfont=dict(size=11), hovertemplate="asli %{y} → tebakan %{x}: %{text}<extra></extra>"))
+        chart_layout(fig, 420, title="Confusion matrix (baris = label asli)", yaxis=dict(autorange="reversed"))
     with c2:
-        cm = np.array(mm["confusion_matrix"])
-        fig = go.Figure(go.Heatmap(z=cm, x=labels, y=labels, colorscale=[[0, "rgba(255,255,255,0.03)"], [1, "#C9D6E3"]],
-                                   showscale=False, text=cm, texttemplate="%{text}", textfont=dict(size=13),
-                                   hovertemplate="asli %{y} → prediksi %{x}: %{z}<extra></extra>"))
-        chart_layout(fig, 340, title="Confusion matrix (baris = asli, kolom = prediksi)", yaxis=dict(autorange="reversed"))
-    rep = pd.DataFrame(mm["report"]).T.drop(index=["accuracy"], errors="ignore")
-    st.dataframe(rep.round(4), width="stretch")
+        pairs = sorted(((labels[i], labels[j], int(cm[i, j])) for i in range(len(cm)) for j in range(len(cm)) if i != j and cm[i, j] > 0),
+                       key=lambda t: -t[2])[:4]
+        items = "".join(f'<div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid rgba(255,255,255,0.08);padding-bottom:10px">'
+                        f'<span>{a} <span style="color:#9AA3AD">ditebak</span> {b}</span><span style="color:#F6C177;font-variant-numeric:tabular-nums">{n}×</span></div>'
+                        for a, b, n in pairs) or '<span class="m6-k">Tidak ada salah tebak di data test.</span>'
+        html(f'<div class="m6-card" style="display:flex;flex-direction:column;gap:14px"><span class="m6-k">Kesalahan paling sering</span>{items}</div>')
+    h = mm["history"]
+    fig = go.Figure()
+    for k, color, dash in [("accuracy", COOL, None), ("val_accuracy", WARM, None), ("loss", COOL, "dot"), ("val_loss", WARM, "dot")]:
+        if k in h:
+            fig.add_trace(go.Scatter(y=h[k], x=list(range(1, len(h[k]) + 1)), name=k, line=dict(color=color, dash=dash, width=2.5)))
+    chart_layout(fig, 320, title="Kurva training", xaxis_title="Epoch", legend=dict(orientation="h", y=-0.3))
+    with st.expander("Laporan klasifikasi lengkap"):
+        st.dataframe(pd.DataFrame(mm["report"]).T.drop(index=["accuracy"], errors="ignore").round(4), width="stretch")
     if key == "tabular" and "importance" in mm:
         imp = pd.Series(mm["importance"]).sort_values()
-        fig = go.Figure(go.Bar(x=imp.values, y=imp.index, orientation="h", marker_color=WARM))
-        chart_layout(fig, 380, title="Fitur paling berpengaruh (permutation importance)")
+        fig = go.Figure(go.Bar(x=imp.values, y=[TAB_LABELS.get(i, i) for i in imp.index], orientation="h", marker_color=WARM))
+        chart_layout(fig, 380, title="Kolom paling berpengaruh (permutation importance)")
 
 
-# ---------------------------------------------------------------- kanvas (custom component) & navigasi
+# ================================================================ kanvas & navigasi
 _doodle = components.declare_component("doodle_canvas", path=str(inf.MODEL_DIR.parent / "components" / "doodle_canvas"))
 
 PAGES = {
-    "page_home": st.Page(page_home, title="Beranda", icon="🏠", default=True),
-    "page_image": st.Page(page_image, title="Gambar", icon="🖼️", url_path="gambar"),
-    "page_text": st.Page(page_text, title="Teks", icon="💬", url_path="teks"),
-    "page_tabular": st.Page(page_tabular, title="Tabular", icon="📊", url_path="tabular"),
-    "page_doodle": st.Page(page_doodle, title="Extra: Tebak Coretan", icon="✏️", url_path="coretan"),
-    "page_eval": st.Page(page_eval, title="Evaluasi Model", icon="📈", url_path="evaluasi"),
+    "home": st.Page(page_home, title="Beranda", default=True),
+    "gambar": st.Page(page_image, title="Gambar", url_path="gambar"),
+    "teks": st.Page(page_text, title="Teks", url_path="teks"),
+    "tabular": st.Page(page_tabular, title="Tabular", url_path="tabular"),
+    "coretan": st.Page(page_doodle, title="Tebak Coretan", url_path="coretan"),
+    "evaluasi": st.Page(page_eval, title="Evaluasi", url_path="evaluasi"),
 }
-nav = st.navigation({"Dashboard": [PAGES["page_home"]],
-                     "Model Modul 5": [PAGES["page_image"], PAGES["page_text"], PAGES["page_tabular"]],
-                     "Model Tambahan": [PAGES["page_doodle"]],
-                     "Analisis": [PAGES["page_eval"]]})
-with st.sidebar:
-    st.caption("Asfa Ahmad · 202310370311203  \nPraktikum Machine Learning · Informatika UMM")
+nav = st.navigation(list(PAGES.values()), position="hidden")
+if not st.session_state.get("intro_done") and st.query_params.get("intro") != "0":
+    intro()
+    st.stop()
 nav.run()
