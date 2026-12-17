@@ -1,0 +1,64 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+  html, body { margin: 0; padding: 0; background: transparent; font-family: "Inter", system-ui, sans-serif; }
+  .wrap { display: flex; flex-direction: column; gap: 10px; align-items: flex-start; }
+  canvas { background: #ffffff; border: 1px solid rgba(255,255,255,0.25); border-radius: 18px; touch-action: none; cursor: crosshair; max-width: 100%; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; }
+  button { font: 500 14px "Inter", system-ui, sans-serif; border-radius: 999px; padding: 10px 16px; cursor: pointer; min-height: 44px; }
+  .primary { background: #E9ECEF; color: #101418; border: 0; }
+  .ghost { background: transparent; color: #E9ECEF; border: 1px solid rgba(255,255,255,0.25); }
+  .hint { color: #9AA3AD; font-size: 13px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <canvas id="c" width="320" height="320" aria-label="Kanvas untuk menggambar"></canvas>
+  <div class="row">
+    <button class="primary" id="guess" type="button">Tebak gambarku</button>
+    <button class="ghost" id="undo" type="button">Urungkan</button>
+    <button class="ghost" id="clear" type="button">Hapus</button>
+  </div>
+  <div class="hint">Gambar satu benda dengan coretan sederhana, lalu tekan "Tebak gambarku".</div>
+</div>
+<script>
+  const send = (type, data) => window.parent.postMessage(Object.assign({ isStreamlitMessage: true, type }, data), "*");
+  const c = document.getElementById("c"), ctx = c.getContext("2d");
+  let strokes = [], current = null;
+
+  function redraw() {
+    ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, c.width, c.height);
+    ctx.strokeStyle = "#111827"; ctx.lineWidth = 9; ctx.lineCap = "round"; ctx.lineJoin = "round";
+    for (const s of strokes) {
+      ctx.beginPath();
+      s.forEach((p, i) => (i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])));
+      if (s.length === 1) ctx.lineTo(s[0][0] + 0.1, s[0][1]);
+      ctx.stroke();
+    }
+  }
+  function pos(e) {
+    const r = c.getBoundingClientRect();
+    return [(e.clientX - r.left) * c.width / r.width, (e.clientY - r.top) * c.height / r.height];
+  }
+  c.addEventListener("pointerdown", e => { current = [pos(e)]; strokes.push(current); c.setPointerCapture(e.pointerId); redraw(); });
+  c.addEventListener("pointermove", e => { if (current) { current.push(pos(e)); redraw(); } });
+  ["pointerup", "pointercancel", "pointerleave"].forEach(ev => c.addEventListener(ev, () => { current = null; }));
+
+  document.getElementById("clear").onclick = () => { strokes = []; redraw(); send("streamlit:setComponentValue", { value: null, dataType: "json" }); };
+  document.getElementById("undo").onclick = () => { strokes.pop(); redraw(); };
+  document.getElementById("guess").onclick = () => {
+    if (!strokes.length) return;
+    send("streamlit:setComponentValue", { value: { png: c.toDataURL("image/png"), t: Date.now() }, dataType: "json" });
+  };
+
+  window.addEventListener("message", e => {
+    if (e.data && e.data.type === "streamlit:render") send("streamlit:setFrameHeight", { height: document.body.scrollHeight + 4 });
+  });
+  redraw();
+  send("streamlit:componentReady", { apiVersion: 1 });
+  send("streamlit:setFrameHeight", { height: document.body.scrollHeight + 4 });
+</script>
+</body>
+</html>

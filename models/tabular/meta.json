@@ -1,0 +1,217 @@
+{
+  "model": "FT-Transformer + pre-training self-supervised",
+  "test_accuracy": 0.8324,
+  "macro_f1": 0.7826,
+  "report": {
+    "<=50K": {
+      "precision": 0.9128964059196617,
+      "recall": 0.86187624750499,
+      "f1-score": 0.886652977412731,
+      "support": 5010.0
+    },
+    ">50K": {
+      "precision": 0.6273559504577275,
+      "recall": 0.7387444514901712,
+      "f1-score": 0.6785090273733255,
+      "support": 1577.0
+    },
+    "accuracy": 0.8323971458934264,
+    "macro avg": {
+      "precision": 0.7701261781886946,
+      "recall": 0.8003103494975806,
+      "f1-score": 0.7825810023930282,
+      "support": 6587.0
+    },
+    "weighted avg": {
+      "precision": 0.8445348910777807,
+      "recall": 0.8323971458934264,
+      "f1-score": 0.836821034310842,
+      "support": 6587.0
+    }
+  },
+  "confusion_matrix": [
+    [
+      4318,
+      692
+    ],
+    [
+      412,
+      1165
+    ]
+  ],
+  "history": {
+    "accuracy": [
+      0.7474201917648315,
+      0.8198952078819275,
+      0.8215793967247009,
+      0.8252686858177185,
+      0.8286371231079102,
+      0.8271934986114502,
+      0.8279954791069031,
+      0.8290113806724548,
+      0.8310965895652771,
+      0.8313906788825989,
+      0.8312837481498718,
+      0.8317382335662842
+    ],
+    "loss": [
+      0.489937424659729,
+      0.38820546865463257,
+      0.3773333430290222,
+      0.36962398886680603,
+      0.36504942178726196,
+      0.3637654781341553,
+      0.36280930042266846,
+      0.35886451601982117,
+      0.3587588965892792,
+      0.3567720651626587,
+      0.35576459765434265,
+      0.3542110025882721
+    ],
+    "val_accuracy": [
+      0.8208592534065247,
+      0.8160012364387512,
+      0.8163048624992371,
+      0.8229846954345703,
+      0.8264763951301575,
+      0.8281463384628296,
+      0.8299680948257446,
+      0.8319417238235474,
+      0.8323971629142761,
+      0.8319417238235474,
+      0.8340671062469482,
+      0.8331562280654907
+    ],
+    "val_loss": [
+      0.37857362627983093,
+      0.37533462047576904,
+      0.3700391948223114,
+      0.3620055317878723,
+      0.3576100170612335,
+      0.3535929322242737,
+      0.35008299350738525,
+      0.3492020070552826,
+      0.35017505288124084,
+      0.3533630669116974,
+      0.3509874641895294,
+      0.3530493676662445
+    ]
+  },
+  "importance": {
+    "educational-num": 0.029755579171094504,
+    "age": 0.01685137391832392,
+    "occupation": 0.016092303021102095,
+    "marital-status": 0.015788674662213453,
+    "capital-gain": 0.01381509032943673,
+    "hours-per-week": 0.004706239562775161,
+    "native-country": 0.0019735843327766123,
+    "capital-loss": 0.00166995597388786,
+    "workclass": 0.0015181417944435394,
+    "gender": 0.0009108850766661458,
+    "relationship": -0.00045544253833318393,
+    "race": -0.0006072567177775046,
+    "fnlwgt": -0.0018217701533324027
+  },
+  "examples": [
+    {
+      "age": 47,
+      "workclass": "Unknown",
+      "fnlwgt": 111563,
+      "educational-num": 11,
+      "marital-status": "Divorced",
+      "occupation": "Unknown",
+      "relationship": "Not-in-family",
+      "race": "White",
+      "gender": "Male",
+      "capital-gain": 0,
+      "capital-loss": 0,
+      "hours-per-week": 40,
+      "native-country": "United-States",
+      "income_>50K": 0
+    },
+    {
+      "age": 22,
+      "workclass": "Private",
+      "fnlwgt": 138768,
+      "educational-num": 10,
+      "marital-status": "Never-married",
+      "occupation": "Exec-managerial",
+      "relationship": "Own-child",
+      "race": "White",
+      "gender": "Male",
+      "capital-gain": 0,
+      "capital-loss": 0,
+      "hours-per-week": 50,
+      "native-country": "United-States",
+      "income_>50K": 0
+    },
+    {
+      "age": 31,
+      "workclass": "Private",
+      "fnlwgt": 100135,
+      "educational-num": 14,
+      "marital-status": "Divorced",
+      "occupation": "Exec-managerial",
+      "relationship": "Not-in-family",
+      "race": "White",
+      "gender": "Female",
+      "capital-gain": 0,
+      "capital-loss": 0,
+      "hours-per-week": 40,
+      "native-country": "United-States",
+      "income_>50K": 0
+    },
+    {
+      "age": 53,
+      "workclass": "Federal-gov",
+      "fnlwgt": 105788,
+      "educational-num": 13,
+      "marital-status": "Divorced",
+      "occupation": "Exec-managerial",
+      "relationship": "Unmarried",
+      "race": "Black",
+      "gender": "Female",
+      "capital-gain": 0,
+      "capital-loss": 0,
+      "hours-per-week": 50,
+      "native-country": "United-States",
+      "income_>50K": 1
+    },
+    {
+      "age": 31,
+      "workclass": "Federal-gov",
+      "fnlwgt": 381645,
+      "educational-num": 13,
+      "marital-status": "Separated",
+      "occupation": "Prof-specialty",
+      "relationship": "Not-in-family",
+      "race": "White",
+      "gender": "Male",
+      "capital-gain": 0,
+      "capital-loss": 0,
+      "hours-per-week": 40,
+      "native-country": "United-States",
+      "income_>50K": 0
+    },
+    {
+      "age": 19,
+      "workclass": "Private",
+      "fnlwgt": 286419,
+      "educational-num": 10,
+      "marital-status": "Never-married",
+      "occupation": "Adm-clerical",
+      "relationship": "Own-child",
+      "race": "White",
+      "gender": "Male",
+      "capital-gain": 0,
+      "capital-loss": 0,
+      "hours-per-week": 20,
+      "native-country": "United-States",
+      "income_>50K": 0
+    }
+  ],
+  "versions": {
+    "tensorflow": "2.21.0",
+    "keras": "3.15.1"
+  }
+}

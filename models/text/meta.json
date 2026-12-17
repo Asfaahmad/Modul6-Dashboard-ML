@@ -1,0 +1,131 @@
+{
+  "model": "cardiffnlp/twitter-roberta-base-sentiment-latest (fine-tuned)",
+  "labels": [
+    "negative",
+    "neutral",
+    "positive"
+  ],
+  "max_len": 128,
+  "test_accuracy": 0.8901,
+  "macro_f1": 0.8355,
+  "onnx_int8_accuracy": 0.8939,
+  "accuracy_before_finetune": 0.6565,
+  "report": {
+    "negative": {
+      "precision": 0.6666666666666666,
+      "recall": 0.7747747747747747,
+      "f1-score": 0.7166666666666667,
+      "support": 111.0
+    },
+    "neutral": {
+      "precision": 0.8561643835616438,
+      "recall": 0.8351893095768375,
+      "f1-score": 0.8455467869222097,
+      "support": 449.0
+    },
+    "positive": {
+      "precision": 0.9488559892328399,
+      "recall": 0.94,
+      "f1-score": 0.9444072337575352,
+      "support": 750.0
+    },
+    "accuracy": 0.8900763358778626,
+    "macro avg": {
+      "precision": 0.8238956798203834,
+      "recall": 0.849988028117204,
+      "f1-score": 0.8355402291154705,
+      "support": 1310.0
+    },
+    "weighted avg": {
+      "precision": 0.8931754199571053,
+      "recall": 0.8900763358778626,
+      "f1-score": 0.8912259027833768,
+      "support": 1310.0
+    }
+  },
+  "confusion_matrix": [
+    [
+      86,
+      22,
+      3
+    ],
+    [
+      39,
+      375,
+      35
+    ],
+    [
+      4,
+      41,
+      705
+    ]
+  ],
+  "history": {
+    "loss": [
+      0.4331032931804657,
+      0.2676621675491333
+    ],
+    "accuracy": [
+      0.8216492533683777,
+      0.8945547342300415
+    ],
+    "val_loss": [
+      0.418290376663208,
+      0.2631630599498749
+    ],
+    "val_accuracy": [
+      0.8274809122085571,
+      0.8946564793586731
+    ]
+  },
+  "examples": [
+    {
+      "ulasan": "i love that do not need batteries it recharges fairly quick slim design fits my had perfectly also love can turn it off",
+      "label_asli": "positive"
+    },
+    {
+      "ulasan": "i bought this headset for my son for christmas and it now may and he hasn broken them yet so that win he seems to like them lot and says they re comfy and the sound is pretty clear in them",
+      "label_asli": "positive"
+    },
+    {
+      "ulasan": "would ve been really dope if the lights would have worked when plugged it up instead of needing another power source but overall they re decent",
+      "label_asli": "neutral"
+    },
+    {
+      "ulasan": "lights up for minute while plugged in to charge and then shuts off won turn on at all and the usb adapter it comes with doesn even fit into port my macbook a",
+      "label_asli": "positive"
+    },
+    {
+      "ulasan": "my son loves these",
+      "label_asli": "positive"
+    },
+    {
+      "ulasan": "very disappointed recevied this item december th unoxed it on december th today is jan th and the mouse stop working",
+      "label_asli": "negative"
+    },
+    {
+      "ulasan": "the usb receiver was missing upon opening which was the main reason got this mouse tried using it with another laptop and after fully charging it it would not work after charging for hours and hours again it still would not work very disappointed",
+      "label_asli": "neutral"
+    },
+    {
+      "ulasan": "started off great but the charge stopped working couldn tell if it needing charging one day it didn turn on left it to charge while it was off and on hours each way and it still wouldn hold charge or turn on battery ended up exploding and started leaking acid overall horrible product",
+      "label_asli": "negative"
+    },
+    {
+      "ulasan": "i acknowledge that this isn the loudest speaker jbl has to offer but with that being said let me just say that for the size of this thing there is no better speaker available period",
+      "label_asli": "neutral"
+    },
+    {
+      "ulasan": "we connected correctly would not work after multiple attempts came broken",
+      "label_asli": "neutral"
+    },
+    {
+      "ulasan": "the battery life on this mouse is terrible it lasts maybe day to day and half without recharging also bit small and the grip is slippery would not recommend it to anyone",
+      "label_asli": "negative"
+    },
+    {
+      "ulasan": "it was working fine until the mouse wheel broke three weeks in now useless",
+      "label_asli": "negative"
+    }
+  ]
+}

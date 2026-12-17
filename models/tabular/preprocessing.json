@@ -1,0 +1,234 @@
+{
+  "target": "income_>50K",
+  "target_names": [
+    "<=50K",
+    ">50K"
+  ],
+  "features": [
+    "age",
+    "workclass",
+    "fnlwgt",
+    "educational-num",
+    "marital-status",
+    "occupation",
+    "relationship",
+    "race",
+    "gender",
+    "capital-gain",
+    "capital-loss",
+    "hours-per-week",
+    "native-country"
+  ],
+  "num_cols": [
+    "age",
+    "fnlwgt",
+    "educational-num",
+    "capital-gain",
+    "capital-loss",
+    "hours-per-week"
+  ],
+  "cat_cols": [
+    "workclass",
+    "marital-status",
+    "occupation",
+    "relationship",
+    "race",
+    "gender",
+    "native-country"
+  ],
+  "num_idxs": [
+    0,
+    2,
+    3,
+    9,
+    10,
+    11
+  ],
+  "cat_idxs": [
+    1,
+    4,
+    5,
+    6,
+    7,
+    8,
+    12
+  ],
+  "cat_dims": [
+    9,
+    7,
+    15,
+    6,
+    5,
+    2,
+    42
+  ],
+  "cat_offsets": [
+    0,
+    9,
+    16,
+    31,
+    37,
+    42,
+    44
+  ],
+  "vocab": 86,
+  "log1p_cols": [
+    "capital-gain",
+    "capital-loss"
+  ],
+  "encoders": {
+    "workclass": [
+      "Federal-gov",
+      "Local-gov",
+      "Never-worked",
+      "Private",
+      "Self-emp-inc",
+      "Self-emp-not-inc",
+      "State-gov",
+      "Unknown",
+      "Without-pay"
+    ],
+    "marital-status": [
+      "Divorced",
+      "Married-AF-spouse",
+      "Married-civ-spouse",
+      "Married-spouse-absent",
+      "Never-married",
+      "Separated",
+      "Widowed"
+    ],
+    "occupation": [
+      "Adm-clerical",
+      "Armed-Forces",
+      "Craft-repair",
+      "Exec-managerial",
+      "Farming-fishing",
+      "Handlers-cleaners",
+      "Machine-op-inspct",
+      "Other-service",
+      "Priv-house-serv",
+      "Prof-specialty",
+      "Protective-serv",
+      "Sales",
+      "Tech-support",
+      "Transport-moving",
+      "Unknown"
+    ],
+    "relationship": [
+      "Husband",
+      "Not-in-family",
+      "Other-relative",
+      "Own-child",
+      "Unmarried",
+      "Wife"
+    ],
+    "race": [
+      "Amer-Indian-Eskimo",
+      "Asian-Pac-Islander",
+      "Black",
+      "Other",
+      "White"
+    ],
+    "gender": [
+      "Female",
+      "Male"
+    ],
+    "native-country": [
+      "Cambodia",
+      "Canada",
+      "China",
+      "Columbia",
+      "Cuba",
+      "Dominican-Republic",
+      "Ecuador",
+      "El-Salvador",
+      "England",
+      "France",
+      "Germany",
+      "Greece",
+      "Guatemala",
+      "Haiti",
+      "Holand-Netherlands",
+      "Honduras",
+      "Hong",
+      "Hungary",
+      "India",
+      "Iran",
+      "Ireland",
+      "Italy",
+      "Jamaica",
+      "Japan",
+      "Laos",
+      "Mexico",
+      "Nicaragua",
+      "Outlying-US(Guam-USVI-etc)",
+      "Peru",
+      "Philippines",
+      "Poland",
+      "Portugal",
+      "Puerto-Rico",
+      "Scotland",
+      "South",
+      "Taiwan",
+      "Thailand",
+      "Trinadad&Tobago",
+      "United-States",
+      "Unknown",
+      "Vietnam",
+      "Yugoslavia"
+    ]
+  },
+  "scaler_mean": [
+    38.58920554362678,
+    189444.40471078144,
+    10.066530027978398,
+    0.7296889229476983,
+    0.35141580064709393,
+    40.37087643958618
+  ],
+  "scaler_scale": [
+    13.730900822595022,
+    105163.84611131174,
+    2.578792483168586,
+    2.450635650844192,
+    1.5871240818519747,
+    12.384754060710078
+  ],
+  "num_ranges": {
+    "age": [
+      17.0,
+      90.0,
+      37.0
+    ],
+    "fnlwgt": [
+      13492.0,
+      1490400.0,
+      178060.0
+    ],
+    "educational-num": [
+      1.0,
+      16.0,
+      10.0
+    ],
+    "capital-gain": [
+      0.0,
+      99999.0,
+      0.0
+    ],
+    "capital-loss": [
+      0.0,
+      4356.0,
+      0.0
+    ],
+    "hours-per-week": [
+      1.0,
+      99.0,
+      40.0
+    ]
+  },
+  "arch": {
+    "d_token": 32,
+    "n_blocks": 3,
+    "n_heads": 4
+  }
+}
