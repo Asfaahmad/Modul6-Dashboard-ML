@@ -28,7 +28,7 @@
   "n_per_class": 12000,
   "test_accuracy": 0.9785,
   "macro_f1": 0.9785,
-  "baseline_mlp_accuracy": 0.9295,
+  "baseline_mlp_accuracy": 0.9287,
   "report": {
     "Apel": {
       "precision": 0.9890848026868178,

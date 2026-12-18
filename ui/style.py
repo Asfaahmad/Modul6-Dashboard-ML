@@ -169,8 +169,8 @@ pre.m6-code { margin: 0; padding: 14px 16px; border-radius: 14px; background: #0
 .m6-col { flex: 1; background: linear-gradient(180deg, rgba(246,193,119,.22), rgba(246,193,119,0)); transform-origin: bottom; animation: m6-eq 3.2s ease-in-out infinite; border-radius: 6px 6px 0 0; }
 @keyframes m6-draw { 0% { stroke-dashoffset: 600; } 45%, 70% { stroke-dashoffset: 0; } 100% { stroke-dashoffset: -600; } }
 .m6-dpath { stroke-dasharray: 600; animation: m6-draw 7s ease-in-out infinite; }
-@keyframes m6-pulse { 0%, 100% { opacity: .02; } 50% { opacity: .09; } }
-.m6-hc { border-radius: 6px; background: #F6C177; opacity: .05; animation: m6-pulse 4s ease-in-out infinite; }
+@keyframes m6-pulse { 0%, 100% { opacity: .015; } 50% { opacity: .05; } }
+.m6-hc { border-radius: 6px; background: #F6C177; opacity: .03; animation: m6-pulse 4s ease-in-out infinite; }
 
 @media (max-width: 760px) {
   .m6-grid { grid-template-columns: repeat(var(--cols-sm, 1), minmax(0, 1fr)); }
