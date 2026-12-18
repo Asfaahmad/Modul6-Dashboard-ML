@@ -89,7 +89,11 @@ def n_test(task: str) -> int:
 
 # ================================================================ potongan tampilan
 def html(s: str):
-    st.html(s)
+    """Blok HTML. Blok yang isinya hanya <style> lewat st.markdown, karena st.html tidak selalu menerapkannya."""
+    if s.strip().startswith("<style>") and s.strip().endswith("</style>"):
+        st.markdown(s, unsafe_allow_html=True)
+    else:
+        st.html(s)
 
 
 def background(kind: str):
@@ -357,7 +361,8 @@ def page_home():
 [class*="st-key-card_"] { position: relative; transition: transform .25s; }
 [class*="st-key-card_"]:hover { transform: translateY(-4px); }
 [class*="st-key-card_"]:hover .m6-card { border-color: rgba(246,193,119,.45); }
-[class*="st-key-card_"] [data-testid="stPageLink"] { position: absolute; inset: 0; z-index: 5; }
+[class*="st-key-card_"] [data-testid="stElementContainer"]:has([data-testid="stPageLink"]) { position: absolute !important; inset: 0; z-index: 5; width: 100% !important; height: 100%; }
+[class*="st-key-card_"] [data-testid="stPageLink"] a { position: absolute; inset: 0; width: 100%; height: 100%; }
 [class*="st-key-card_"] [data-testid="stPageLink"] a { height: 100%; opacity: 0; }
 .st-key-quick_demo [data-testid="stBaseButton-pillsActive"] { position: relative; overflow: visible; }
 .st-key-quick_demo [data-testid="stBaseButton-pillsActive"]::after { content: ""; position: absolute; right: -6px; bottom: -14px; width: 22px; height: 22px;
@@ -457,8 +462,10 @@ def page_image():
                 html(f'<div style="position:relative;border-radius:16px;overflow:hidden;aspect-ratio:4/3;background:#fff">'
                      f'<img src="{uri}" alt="Gambar yang ditebak" style="width:100%;height:100%;object-fit:contain"><div class="m6-scan"></div>{corners}</div>')
             if src == "Contoh":
-                html("""<style>[class*="st-key-tile_"] { position: relative; } [class*="st-key-tile_"] .stButton { position: absolute; inset: 0; z-index: 3; }
-[class*="st-key-tile_"] .stButton button { width: 100%; height: 100%; opacity: 0; } [class*="st-key-tile_"] img { border-radius: 12px; border: 2px solid transparent; }
+                html("""<style>[class*="st-key-tile_"] { position: relative; } [class*="st-key-tile_"] [data-testid="stElementContainer"]:has(.stButton) { position: absolute !important; inset: 0; z-index: 3; width: 100% !important; height: 100%; }
+[class*="st-key-tile_"] .stButton { width: 100%; height: 100%; }
+[class*="st-key-tile_"] .stButton button { position: absolute; inset: 0; width: 100%; height: 100%; min-height: 0; padding: 0; opacity: 0; cursor: pointer; }
+[class*="st-key-tile_"]:hover img { border-color: rgba(246,193,119,.5); } [class*="st-key-tile_"] img { border-radius: 12px; border: 2px solid transparent; }
 .st-key-tile_""" + str(st.session_state.img_pick) + """ img { border-color: #F6C177; }</style>""")
                 tiles = st.columns(len(SAMPLES), gap="small")
                 for i, t in enumerate(tiles):
