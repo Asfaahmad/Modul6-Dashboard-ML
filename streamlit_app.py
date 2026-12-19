@@ -207,7 +207,7 @@ def chrome(current: str, bg: str):
     background(bg)
     if current != "home":
         with st.container(key="backbtn"):
-            st.page_link(PAGES["home"], label="Kembali ke etalase", icon=":material/arrow_back:")
+            st.page_link(PAGES["home"], label="Kembali", icon=":material/arrow_back:")
         esc_to_home()
 
 
@@ -363,8 +363,44 @@ def showcase_items() -> list[dict]:
             ("tabular", "TABULAR", "Tabular", "FT-Transformer", "Pendapatan di atas $50K?", f"Model Modul 5 · akurasi {acc['tabular']}", "m5", "#1E2A3D", "rgba(138,180,248,0.42)"),
             ("coretan", "CORETAN", "Tebak Coretan", "CNN 3 blok", "Tebak 10 kelas coretan", f"Model tambahan · akurasi {acc['doodle']}", "extra", "#2B2238", "rgba(180,167,245,0.45)"),
             ("evaluasi", "EVALUASI", "Evaluasi", "Evaluasi", "Bandingkan semua model", f"Analisis · {total} data test", "eval", "#33221F", "rgba(242,139,130,0.4)")]
-    return [dict(key=k, ghost=g, label=l, name=n, sub=sb, note=no, cat=c, bg=bg, glow=gl, obj=o)
-            for (k, g, l, n, sb, no, c, bg, gl), o in zip(spec, objs)]
+    return [dict(key=k, ghost=g, label=l, name=n, sub=sb, note=no, cat=c, bg=bg, glow=gl, obj=o, deco=d)
+            for (k, g, l, n, sb, no, c, bg, gl), o, d in zip(spec, objs, showcase_backgrounds())]
+
+
+def showcase_backgrounds() -> list[str]:
+    """Hiasan latar beranimasi di etalase, satu per model (gambar & animasi CSS)."""
+    import random as _r
+    rnd = _r.Random(7)
+    # Gambar: foto tangan contoh melayang + garis pindai
+    hands = "".join(
+        f'<img src="{img_uri(i, 160)}" alt="" class="fl" style="left:{x}%;top:{y}%;width:{w}px;transform:rotate({r}deg);animation-delay:-{d}s;animation-duration:{dur}s">'
+        for i, x, y, w, r, d, dur in [(0, 6, 14, 120, -10, 0, 14), (3, 78, 10, 110, 8, 3, 16), (6, 84, 62, 130, -6, 6, 13),
+                                      (1, 10, 64, 100, 12, 2, 17), (4, 60, 72, 90, -14, 5, 15), (7, 30, 6, 86, 6, 8, 18)])
+    gambar = f'<div class="dots"></div>{hands}<div class="scanbg"></div>'
+    # Teks: potongan ulasan & label sentimen yang naik pelan
+    snippets = [("great sound, love it", "Positif", "#7FD3A8"), ("stopped working", "Negatif", "#F28B82"), ("it is a stand", "Netral", "#C3C9CF"),
+                ("battery lasts long", "Positif", "#7FD3A8"), ("feels cheap", "Negatif", "#F28B82"), ("arrived on time", "Netral", "#C3C9CF"),
+                ("perfect for gaming", "Positif", "#7FD3A8"), ("too loud", "Negatif", "#F28B82")]
+    teks = "".join(f'<div class="rv" style="left:{4 + k * 12}%;animation-delay:-{k * 2.1:.1f}s;animation-duration:{15 + (k % 3) * 3}s">'
+                   f'<span>“{t}”</span><b style="color:{c}">{lab}</b></div>' for k, (t, lab, c) in enumerate(snippets))
+    # Tabular: batang data naik-turun + angka melayang
+    bars = "".join(f'<i style="height:{30 + (k * 37) % 60}%;animation-delay:-{(k * .37) % 3.2:.2f}s"></i>' for k in range(30))
+    nums = "".join(f'<span class="num" style="left:{rnd.randint(4, 92)}%;top:{rnd.randint(8, 60)}%;animation-delay:-{rnd.uniform(0, 8):.1f}s">{v}</span>'
+                   for v in ["38", "13 th", "50 j", "$50K", "72%", "0,83", "Menikah", "40 j", "≤50K"])
+    tabular = f'<div class="eq">{bars}</div>{nums}'
+    # Coretan: coretan yang menggambar dirinya sendiri
+    paths = ["M60 220 q 40 -120 120 -40 t 120 20", "M820 140 c 40 -60 120 -60 140 0 s 60 80 0 110",
+             "M540 520 a 70 70 0 1 0 140 0 a 70 70 0 1 0 -140 0 M610 520 v -40 M610 520 h 30",
+             "M180 560 l 80 -90 l 80 90 z m 20 0 v 60 h 120 v -60", "M900 470 q 60 -80 120 0 l -60 0 v 90 q 0 16 -16 16",
+             "M300 120 c 30 -40 90 -40 120 0 c -30 40 -90 40 -120 0 m 120 0 l 30 -20 l 0 40 z", UMBRELLA_D.replace("M20 90", "M720 300", 1)]
+    coretan = ('<div class="dots" style="background-size:22px 22px"></div><svg class="dsvg" viewBox="0 0 1100 700" preserveAspectRatio="xMidYMid slice">'
+               + "".join(f'<path class="dp" d="{d}" style="animation-delay:-{k * 1.3:.1f}s"/>' for k, d in enumerate(paths)) + "</svg>")
+    # Evaluasi: kotak heatmap berdenyut + garis kurva training
+    tiles = "".join(f'<i style="animation-delay:-{(k * .61) % 4:.2f}s"></i>' for k in range(12 * 7))
+    evaluasi = (f'<div class="hm">{tiles}</div><svg class="dsvg" viewBox="0 0 1100 700" preserveAspectRatio="none">'
+                '<path class="curve" d="M0 600 C 150 380 300 300 450 250 S 750 190 1100 170"/>'
+                '<path class="curve c2" d="M0 640 C 150 460 300 380 450 330 S 750 280 1100 260"/></svg>')
+    return [gambar, teks, tabular, coretan, evaluasi]
 
 
 def page_home():
