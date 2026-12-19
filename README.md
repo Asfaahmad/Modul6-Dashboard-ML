@@ -6,7 +6,7 @@ Dashboard Streamlit yang menggabungkan semua model Modul 5 (gambar, teks, tabula
 
 **Demo:** https://modul6-dashboard-ml-7hbzftrm4juwa8yl7nowhh.streamlit.app
 
-Fitur tampilan: halaman pembuka beranimasi, sidebar dengan cincin akurasi tiap model, latar animasi berbeda di tiap halaman,
+Fitur tampilan: halaman pembuka beranimasi, etalase pemilihan model (bisa digeser dengan tombol panah ← →, Enter untuk membuka, Esc untuk kembali), navigasi pil melayang tanpa sidebar, latar animasi berbeda di tiap halaman,
 kartu identitas model (parameter, ukuran file, waktu prediksi yang diukur langsung), tab *Coba / Cara kerja / Performa*,
 perbandingan CNN vs baseline MLP pada coretan yang sama, dan peta data coretan (t-SNE) di halaman Evaluasi.
 

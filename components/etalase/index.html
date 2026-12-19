@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@300;600;700&family=Inter:wght@400;500;600&family=Caveat:wght@500&display=swap">
+<style>
+  html, body { margin: 0; background: transparent; color: #E9ECEF; font-family: Inter, system-ui, sans-serif; overflow: hidden; }
+  button { font-family: inherit; cursor: pointer; }
+  .stage { position: relative; height: 100vh; min-height: 560px; overflow: hidden; border-radius: 26px; outline: none; }
+  .bgl { position: absolute; inset: 0; transition: opacity .7s; }
+  .ghost { position: absolute; left: 0; right: 0; top: 18%; text-align: center; font-family: 'Inter Tight', sans-serif; font-weight: 700;
+    font-size: clamp(80px, 15vw, 220px); line-height: 1; letter-spacing: -.02em; color: rgba(255,255,255,0.09); white-space: nowrap; pointer-events: none; }
+  .ghost.in { animation: gin .8s cubic-bezier(.2,.7,.2,1) both; }
+  @keyframes gin { from { opacity: 0; transform: translateX(60px); letter-spacing: .06em; } }
+  .filters { position: absolute; top: 24px; left: 28px; z-index: 10; display: flex; gap: 6px; flex-wrap: wrap; }
+  .fpill { border-radius: 999px; min-height: 34px; padding: 0 12px; border: 1px solid rgba(255,255,255,0.18); background: rgba(255,255,255,0.03); color: #E9ECEF; font-size: 12px; }
+  .fpill.on { background: #E9ECEF; color: #101418; border-color: #E9ECEF; }
+  .fpill span { opacity: .6; }
+  .counter { position: absolute; top: 32px; right: 28px; z-index: 10; font-size: 12px; letter-spacing: .08em; color: rgba(233,236,239,0.7); }
+  .it { position: absolute; top: 50%; left: 42%; border: 0; background: none; padding: 0; transform: translate(-50%,-50%) scale(1);
+    transition: transform .7s cubic-bezier(.2,.7,.2,1), opacity .6s, left .7s cubic-bezier(.2,.7,.2,1), filter .6s; }
+  .it .o { transition: box-shadow .3s; }
+  .p0 { left: 42%; z-index: 5; } .p0:hover .o, .p0:focus-visible .o { box-shadow: 0 40px 80px rgba(0,0,0,0.6), 0 0 0 2px rgba(246,193,119,0.7); }
+  .p1 { left: 68%; transform: translate(-50%,-50%) scale(.56); opacity: .9; z-index: 4; }
+  .p2 { left: 82%; transform: translate(-50%,-50%) scale(.42); opacity: .7; z-index: 3; filter: saturate(.7); }
+  .p3 { left: 93%; transform: translate(-50%,-50%) scale(.34); opacity: .5; z-index: 2; filter: saturate(.5); }
+  .p4 { left: 102%; transform: translate(-50%,-50%) scale(.3); opacity: .3; z-index: 1; }
+  .pm { left: 10%; transform: translate(-50%,-50%) scale(.4); opacity: 0; pointer-events: none; }
+  .hid { opacity: 0; pointer-events: none; transform: translate(-50%,-30%) scale(.3); }
+  @keyframes draw { 0% { stroke-dashoffset: 600; } 45%, 75% { stroke-dashoffset: 0; } 100% { stroke-dashoffset: -600; } }
+  .draw { stroke-dasharray: 600; animation: draw 6s ease-in-out infinite; }
+  .info { position: absolute; left: 28px; bottom: 28px; z-index: 10; display: flex; flex-direction: column; gap: 6px; max-width: 46%; }
+  .info.in { animation: iin .6s cubic-bezier(.2,.7,.2,1) both; }
+  @keyframes iin { from { opacity: 0; transform: translateY(14px); } }
+  .kick { font-size: 11px; letter-spacing: .08em; color: rgba(233,236,239,0.6); }
+  .name { margin: 0; font-family: 'Inter Tight', sans-serif; font-weight: 600; font-size: 34px; line-height: 1.05; color: #fff; }
+  .sub { font-family: Caveat, cursive; font-size: 26px; color: #F6C177; line-height: 1; }
+  .note { font-size: 13px; color: rgba(233,236,239,0.72); }
+  .ctrl { position: absolute; right: 28px; bottom: 28px; z-index: 10; display: flex; align-items: center; gap: 8px; }
+  .kbd { display: inline-grid; place-items: center; min-width: 22px; height: 22px; padding: 0 5px; border-radius: 6px; border: 1px solid rgba(255,255,255,0.3); font-size: 11px; color: rgba(233,236,239,0.8); }
+  .hint { display: flex; align-items: center; gap: 4px; margin-right: 8px; font-size: 11px; color: rgba(233,236,239,0.6); }
+  .arrow { width: 44px; height: 44px; border-radius: 50%; border: 1px solid rgba(255,255,255,0.3); background: rgba(14,17,20,0.4); color: #E9ECEF; font-size: 18px; }
+  .arrow:hover { border-color: #fff; } .arrow:disabled { opacity: .35; cursor: default; }
+  .disc { border: 0; border-radius: 999px; min-height: 44px; padding: 0 8px 0 18px; background: #fff; color: #101418; font-weight: 600; font-size: 13px;
+    letter-spacing: .04em; display: inline-flex; align-items: center; gap: 10px; }
+  .disc b { width: 30px; height: 30px; border-radius: 50%; background: #101418; color: #fff; display: grid; place-items: center; transition: transform .2s; }
+  .disc:hover b { transform: translateX(3px); }
+  button:focus-visible { outline: 2px solid #F6C177; outline-offset: 3px; }
+  @media (max-width: 760px) {
+    .p0 { left: 50%; top: 44%; transform: translate(-50%,-50%) scale(.82); } .p1 { left: 98%; } .p2, .p3, .p4 { left: 120%; }
+    .info { left: 18px; bottom: 92px; max-width: 90%; } .ctrl { left: 18px; right: 18px; bottom: 22px; justify-content: space-between; }
+    .hint { display: none; } .ghost { top: 24%; } .filters { left: 14px; top: 14px; } .counter { display: none; } .name { font-size: 28px; }
+  }
+  @media (prefers-reduced-motion: reduce) { .it, .ghost, .info, .draw, .bgl { transition: none !important; animation: none !important; } }
+</style>
+</head>
+<body>
+<div class="stage" id="stage" tabindex="0" aria-label="Etalase model. Panah kiri dan kanan untuk berpindah, Enter untuk membuka.">
+  <div id="bgs"></div>
+  <div class="ghost" id="ghost" aria-hidden="true"></div>
+  <div class="filters" id="filters"></div>
+  <div class="counter" id="counter"></div>
+  <div id="track"></div>
+  <div class="info" id="info"></div>
+  <div class="ctrl">
+    <span class="hint"><span class="kbd">←</span><span class="kbd">→</span>&nbsp;geser · <span class="kbd">Enter</span>&nbsp;buka</span>
+    <button type="button" class="arrow" id="prev" aria-label="Model sebelumnya">‹</button>
+    <button type="button" class="arrow" id="next" aria-label="Model berikutnya">›</button>
+    <button type="button" class="disc" id="open">COBA MODEL <b>›</b></button>
+  </div>
+</div>
+<script>
+(() => {
+  const send = (type, data) => window.parent.postMessage(Object.assign({ isStreamlitMessage: true, type }, data), "*");
+  const FILTERS = [["Semua", "all"], ["Modul 5", "m5"], ["Model tambahan", "extra"], ["Evaluasi", "eval"]];
+  let items = [], i = 0, f = 0, built = false;
+  const store = { get(k, d) { try { const v = sessionStorage.getItem("m6_" + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
+                  set(k, v) { try { sessionStorage.setItem("m6_" + k, JSON.stringify(v)); } catch (e) {} } };
+  const vis = () => items.map((it, k) => (FILTERS[f][1] === "all" || it.cat === FILTERS[f][1]) ? k : -1).filter(k => k >= 0);
+  const $ = id => document.getElementById(id);
+
+  function height() {
+    let h = 640;
+    try { h = Math.max(560, Math.min(900, window.parent.innerHeight - 120)); } catch (e) {}
+    send("streamlit:setFrameHeight", { height: h });
+    $("stage").style.height = h + "px";
+  }
+  function build() {
+    $("track").innerHTML = items.map((it, k) => `<button type="button" class="it" data-k="${k}" aria-label="${it.label}: ${it.name}">${it.obj}</button>`).join("");
+    $("track").querySelectorAll(".it").forEach(b => b.onclick = () => { const k = +b.dataset.k; if (k === i) openModel(); else { i = k; render(); } });
+    $("bgs").innerHTML = items.map((it, k) => `<div class="bgl" data-k="${k}" style="background: radial-gradient(700px 520px at 42% 52%, ${it.glow}, transparent 70%), linear-gradient(180deg, ${it.bg}, #0E1114 85%)"></div>`).join("");
+    $("filters").innerHTML = FILTERS.map(([n, key], k) => `<button type="button" class="fpill" data-f="${k}">${n} <span>${items.filter(it => key === "all" || it.cat === key).length}</span></button>`).join("");
+    $("filters").querySelectorAll(".fpill").forEach(b => b.onclick = () => { f = +b.dataset.f; const v = vis(); if (!v.includes(i)) i = v[0]; render(); });
+    built = true;
+  }
+  function render() {
+    const v = vis(), pos = v.indexOf(i);
+    store.set("i", i); store.set("f", f);
+    $("track").querySelectorAll(".it").forEach(b => {
+      const k = +b.dataset.k, q = v.indexOf(k), off = q - pos;
+      b.className = "it " + (q < 0 ? "hid" : off < 0 ? "pm" : "p" + Math.min(off, 4));
+      b.tabIndex = off === 0 ? 0 : -1;
+    });
+    $("bgs").querySelectorAll(".bgl").forEach(d => d.style.opacity = (+d.dataset.k === i) ? 1 : 0);
+    $("filters").querySelectorAll(".fpill").forEach(b => b.classList.toggle("on", +b.dataset.f === f));
+    const it = items[i];
+    const g = $("ghost"); g.textContent = it.ghost; g.classList.remove("in"); void g.offsetWidth; g.classList.add("in");
+    const info = $("info");
+    info.innerHTML = `<span class="kick">${it.label.toUpperCase()}</span><h2 class="name">${it.name}</h2><span class="sub">${it.sub}</span><span class="note">${it.note}</span>`;
+    info.classList.remove("in"); void info.offsetWidth; info.classList.add("in");
+    $("counter").textContent = String(pos + 1).padStart(2, "0") + " / " + String(v.length).padStart(2, "0");
+    $("prev").disabled = pos <= 0; $("next").disabled = pos >= v.length - 1;
+  }
+  function move(d) { const v = vis(), q = v.indexOf(i) + d; if (q >= 0 && q < v.length) { i = v[q]; render(); } }
+  function openModel() { send("streamlit:setComponentValue", { value: { open: items[i].key, t: Date.now() }, dataType: "json" }); }
+  $("prev").onclick = () => move(-1); $("next").onclick = () => move(1); $("open").onclick = openModel;
+
+  function onKey(e) {
+    const t = e.target, tag = t && t.tagName;
+    if (tag === "INPUT" || tag === "TEXTAREA" || (t && t.isContentEditable)) return;
+    if (e.key === "ArrowRight") { e.preventDefault(); move(1); }
+    else if (e.key === "ArrowLeft") { e.preventDefault(); move(-1); }
+    else if (e.key === "Enter" && (t === $("stage") || t === document.body || (t && t.ownerDocument !== document))) { e.preventDefault(); openModel(); }
+  }
+  window.addEventListener("keydown", onKey);
+  // Tombol panah juga bekerja saat fokus ada di halaman Streamlit (di luar iframe ini).
+  try {
+    const P = window.parent;
+    if (P.__m6EtalaseKey) P.document.removeEventListener("keydown", P.__m6EtalaseKey);
+    const relay = e => { if (!window.frameElement || !window.frameElement.isConnected) { P.document.removeEventListener("keydown", relay); return; } onKey(e); };
+    P.__m6EtalaseKey = relay;
+    P.document.addEventListener("keydown", relay);
+    P.addEventListener("resize", height);
+  } catch (e) {}
+
+  window.addEventListener("message", e => {
+    if (!e.data || e.data.type !== "streamlit:render") return;
+    const args = e.data.args || {};
+    if (!built) {
+      items = args.items || [];
+      f = store.get("f", 0); i = store.get("i", 0);
+      if (i >= items.length) i = 0;
+      build(); render();
+      try { $("stage").focus({ preventScroll: true }); } catch (err) {}
+    }
+    height();
+  });
+  send("streamlit:componentReady", { apiVersion: 1 });
+  height();
+})();
+</script>
+</body>
+</html>

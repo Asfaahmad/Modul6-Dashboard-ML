@@ -18,7 +18,7 @@ from ui import parts as P
 from ui.style import BAD, COOL, CSS, INK, LINE, MUTED, OK, SOFT, WARM
 
 st.set_page_config(page_title="Dashboard ML Modul 6 · Asfa Ahmad", page_icon=":material/neurology:", layout="wide",
-                   initial_sidebar_state="expanded")
+                   initial_sidebar_state="collapsed")
 st.markdown(f"<style>{CSS}</style>", unsafe_allow_html=True)
 
 SAMPLES = sorted((inf.MODEL_DIR / "image" / "samples").glob("*.jpg"))
@@ -185,23 +185,28 @@ NAV = [("home", "Beranda", ":material/home:"), ("gambar", "Gambar", ":material/i
        ("evaluasi", "Evaluasi", ":material/bar_chart:")]
 
 
-def nav_links(prefix: str):
-    for key, label, icon in NAV:
-        with st.container(key=f"{prefix}{key}"):
-            st.page_link(PAGES[key], label=label, icon=icon)
+def pill_nav(current: str):
+    """Navigasi melayang di tengah atas (pengganti sidebar): logo ke etalase, nama halaman, menu cepat."""
+    crumb = "Pilih model" if current == "home" else dict((k, l) for k, l, _ in NAV)[current]
+    with st.container(key="pill", horizontal=True, vertical_alignment="center", gap="small"):
+        st.page_link(PAGES["home"], label="Dashboard ML", icon=":material/neurology:")
+        st.html(f'<span class="m6-crumb">{crumb}</span>')
+        with st.popover("", icon=":material/apps:", help="Menu cepat: pindah ke model lain"):
+            for key, label, icon in NAV:
+                st.page_link(PAGES[key], label=label, icon=icon)
+
+
+def esc_to_home():
+    """Tombol Esc di halaman model membawa kembali ke etalase."""
+    _hotkeys(key="hotkeys", default=None)
 
 
 def chrome(current: str, bg: str):
-    """Sidebar, menu atas HP, latar animasi, dan penanda halaman aktif."""
-    with st.sidebar:
-        html('<div class="m6-brand">Dashboard ML</div><div class="m6-side-note">Cincin = akurasi data test tiap model</div>')
-        nav_links("nav_")
-        html('<div class="m6-foot">Asfa Ahmad<br>202310370311203<br>Praktikum ML · Informatika UMM</div>')
-    with st.container(key="topnav"):
-        nav_links("topnav_")
-    html(f'<style>.st-key-nav_{current} a, .st-key-topnav_{current} a {{ background: rgba(255,255,255,0.08) !important; '
-         f'border-color: rgba(255,255,255,0.2) !important; }} .st-key-nav_{current} a p, .st-key-topnav_{current} a p {{ color: #fff !important; }}</style>')
+    """Pil navigasi atas, latar animasi halaman, dan pintasan Esc."""
+    pill_nav(current)
     background(bg)
+    if current != "home":
+        esc_to_home()
 
 
 # ================================================================ intro
@@ -330,62 +335,51 @@ def quick_try():
                      f'{SENT_NAMES[lab]} · {P.idn(p[lab] * 100)}%</span></div>')
 
 
+def showcase_items() -> list[dict]:
+    hand = img_uri(6, 420)
+    rows = "".join(f'<div style="display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid #DCD6CE"><span style="color:#5A6169">{a}</span><span>{b}</span></div>'
+                   for a, b in [("Umur", "38"), ("Pendidikan", "13 th"), ("Jam kerja", "50 / minggu"), ("Status", "Menikah")])
+    cells = "".join(f'<span style="aspect-ratio:1;border-radius:4px;background:rgba(242,139,130,{0.95 if r == c else (0.35 if (r * 7 + c * 3) % 11 == 0 else 0.08)})"></span>'
+                    for r in range(6) for c in range(6))
+    shadow = "box-shadow:0 30px 60px rgba(0,0,0,0.45)"
+    objs = [
+        f'<div class="o" style="width:300px;height:230px;border-radius:22px;overflow:hidden;background:#fff;{shadow};transform:rotate(-4deg)"><img src="{hand}" alt="" style="width:100%;height:100%;object-fit:cover"></div>',
+        f'<div class="o" style="width:300px;box-sizing:border-box;padding:22px;border-radius:22px;background:#F4F1EC;color:#101418;{shadow};transform:rotate(3deg);display:flex;flex-direction:column;gap:14px;text-align:left">'
+        '<span style="font-size:13px;color:#5A6169">Ulasan · keyboard</span><span style="font-size:19px;line-height:1.35">“the keyboard stopped working after two days”</span>'
+        '<span style="align-self:flex-start;border-radius:999px;padding:5px 12px;background:#F28B82;font-size:13px;font-weight:600">Negatif 86,7%</span></div>',
+        f'<div class="o" style="width:290px;box-sizing:border-box;padding:20px 22px;border-radius:22px;background:#EEF2F7;color:#101418;{shadow};transform:rotate(-2deg);font-size:14px;text-align:left">{rows}'
+        '<div style="margin-top:14px;display:flex;justify-content:space-between;align-items:baseline"><span style="color:#5A6169">Peluang &gt; $50K</span>'
+        '<span style="font-family:\'Inter Tight\',sans-serif;font-size:34px;font-weight:300">72%</span></div></div>',
+        f'<div class="o" style="width:280px;height:240px;border-radius:22px;background:#fff;{shadow};transform:rotate(4deg);display:grid;place-items:center">'
+        f'<svg width="200" height="172" viewBox="0 0 220 190" aria-hidden="true"><path class="draw" d="{UMBRELLA_D}" fill="none" stroke="#101418" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/></svg></div>',
+        f'<div class="o" style="width:260px;box-sizing:border-box;padding:18px;border-radius:22px;background:#1A1F24;border:1px solid rgba(255,255,255,0.14);{shadow};transform:rotate(-3deg);display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px">{cells}</div>',
+    ]
+    acc = {t: P.idn(meta(t)["test_accuracy"] * 100) + "%" for t in ["image", "text", "tabular", "doodle"]}
+    total = P.idn(sum(n_test(t) for t in ["image", "text", "tabular", "doodle"]), 0)
+    spec = [("gambar", "GAMBAR", "Gambar", "MobileNetV2", "Batu, gunting, kertas", f"Model Modul 5 · akurasi {acc['image']}", "m5", "#3A3220", "rgba(246,193,119,0.45)"),
+            ("teks", "TEKS", "Teks", "RoBERTa", "Sentimen ulasan produk", f"Model Modul 5 · akurasi {acc['text']}", "m5", "#1F3329", "rgba(127,211,168,0.42)"),
+            ("tabular", "TABULAR", "Tabular", "FT-Transformer", "Pendapatan di atas $50K?", f"Model Modul 5 · akurasi {acc['tabular']}", "m5", "#1E2A3D", "rgba(138,180,248,0.42)"),
+            ("coretan", "CORETAN", "Tebak Coretan", "CNN 3 blok", "Tebak 10 kelas coretan", f"Model tambahan · akurasi {acc['doodle']}", "extra", "#2B2238", "rgba(180,167,245,0.45)"),
+            ("evaluasi", "EVALUASI", "Evaluasi", "Evaluasi", "Bandingkan semua model", f"Analisis · {total} data test", "eval", "#33221F", "rgba(242,139,130,0.4)")]
+    return [dict(key=k, ghost=g, label=l, name=n, sub=sb, note=no, cat=c, bg=bg, glow=gl, obj=o)
+            for (k, g, l, n, sb, no, c, bg, gl), o in zip(spec, objs)]
+
+
 def page_home():
     chrome("home", "home")
-    html(P.hero("Modul 6 / Web model deployment", "Empat model, satu dashboard",
-                "Model dari Modul 5 (gambar, teks, tabular) ditambah satu model baru: tebak coretan. Pilih kartu untuk mencoba modelnya."))
+    picked = _etalase(items=showcase_items(), key="etalase", default=None)
+    if picked and picked.get("t") != st.session_state.get("etalase_t"):
+        st.session_state.etalase_t = picked["t"]
+        st.switch_page(PAGES[picked["open"]])
+    html(P.hero("Tentang dashboard ini", "Empat model, satu dashboard",
+                "Model dari Modul 5 (gambar, teks, tabular) ditambah satu model baru: tebak coretan. Pilih model di etalase atas, "
+                "atau coba model teks langsung di bawah."))
     total = sum(n_test(t) for t in ["image", "text", "tabular", "doodle"])
     stats = [("4", "model siap dicoba"), (P.idn(total, 0), "data test dinilai"),
              (P.count(meta("doodle")["test_accuracy"] * 100), "akurasi model tambahan"), ("2", "cara deploy: Streamlit dan Flask")]
     html('<div style="display:flex;flex-wrap:wrap;gap:14px 0">' + "".join(
         f'<div style="display:flex;flex-direction:column;gap:4px;padding:4px 20px;border-left:1px solid rgba(255,255,255,0.12)">'
         f'<span class="m6-big" style="font-size:34px">{v}</span><span class="m6-k">{l}</span></div>' for v, l in stats) + "</div>")
-
-    imgs = "".join(f'<img src="{img_uri(i, 160)}" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;'
-                   f'animation:m6-cyc 6s {d}s infinite both">' for i, d in [(3, 0), (0, -2), (6, -4)])
-    minis = {
-        "gambar": f'<div style="position:relative;height:96px;border-radius:14px;overflow:hidden;background:#fff">{imgs}<div class="m6-scan" style="height:40px;animation-duration:1.6s"></div></div>',
-        "teks": ('<div style="height:96px;border-radius:14px;border:1px solid rgba(255,255,255,0.12);padding:12px;box-sizing:border-box;display:flex;'
-                 'flex-direction:column;justify-content:space-between"><span class="m6-type" style="font-size:13px;color:#C3C9CF">great sound, fits perfectly</span>'
-                 '<span class="m6-chip" style="align-self:flex-start;background:rgba(127,211,168,0.16);color:#7FD3A8;animation:m6-pop 6s infinite both">Positif</span></div>'),
-        "tabular": ('<div style="height:96px;border-radius:14px;border:1px solid rgba(255,255,255,0.12);display:flex;gap:5px;align-items:flex-end;padding:10px;box-sizing:border-box">'
-                    + "".join(f'<div class="m6-col" style="height:{35 + (i * 29) % 60}%;animation-delay:-{(i * 0.41) % 3.2:.2f}s;'
-                              f'background:linear-gradient(180deg,rgba(246,193,119,0.7),rgba(246,193,119,0.08))"></div>' for i in range(14)) + "</div>"),
-        "coretan": ('<div style="height:96px;border-radius:14px;background:#fff;display:grid;place-items:center">' + umbrella(120, 80, 9) + "</div>"),
-    }
-    html("""<style>
-@keyframes m6-cyc { 0%, 30% { opacity: 1; } 33%, 97% { opacity: 0; } 100% { opacity: 1; } }
-@keyframes m6-typing { 0% { max-width: 0; } 40%, 90% { max-width: 100%; } 100% { max-width: 0; } }
-.m6-type { display: inline-block; overflow: hidden; white-space: nowrap; border-right: 2px solid #F6C177; animation: m6-typing 6s steps(26) infinite; }
-@keyframes m6-pop { 0%, 38% { opacity: 0; transform: scale(.8); } 45%, 90% { opacity: 1; transform: none; } 100% { opacity: 0; } }
-[class*="st-key-card_"] { position: relative; transition: transform .25s; }
-[class*="st-key-card_"]:hover { transform: translateY(-4px); }
-[class*="st-key-card_"]:hover .m6-card { border-color: rgba(246,193,119,.45); }
-[class*="st-key-card_"] [data-testid="stElementContainer"]:has([data-testid="stPageLink"]) { position: absolute !important; inset: 0; z-index: 5; width: 100% !important; height: 100%; }
-[class*="st-key-card_"] [data-testid="stPageLink"] a { position: absolute; inset: 0; width: 100%; height: 100%; }
-[class*="st-key-card_"] [data-testid="stPageLink"] a { height: 100%; opacity: 0; }
-.st-key-quick_demo [data-testid="stBaseButton-pillsActive"] { position: relative; overflow: visible; }
-.st-key-quick_demo [data-testid="stBaseButton-pillsActive"]::after { content: ""; position: absolute; right: -6px; bottom: -14px; width: 22px; height: 22px;
-  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M4 3l15 7-6.5 2L10 19z' fill='%23E9ECEF' stroke='%23101418' stroke-width='1.5' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat;
-  animation: m6-click .9s ease-out both; filter: drop-shadow(0 4px 6px rgba(0,0,0,.6)); }
-@keyframes m6-click { 0% { transform: translate(40px, 30px); opacity: 0; } 60% { transform: none; opacity: 1; } 75% { transform: scale(.85); } 100% { transform: none; } }
-.st-key-quick_demo, .st-key-quick_live, .st-key-pipe { background: rgba(16,20,24,0.66); backdrop-filter: blur(12px); border: 1px solid rgba(255,255,255,0.1); border-radius: 22px; padding: 20px 22px; }
-</style>""")
-    cols = st.columns(4)
-    cards = [("gambar", "image", "Gambar", "MobileNetV2 · batu, gunting, kertas", "image"),
-             ("teks", "text", "Teks", "RoBERTa · sentimen ulasan produk", "text"),
-             ("tabular", "table", "Tabular", "FT-Transformer · pendapatan > $50K", "tabular"),
-             ("coretan", "pen", "Tebak Coretan", "CNN · 10 kelas Quick, Draw!", "doodle")]
-    for col, (key, icon, title, desc, task) in zip(cols, cards):
-        acc = meta(task)["test_accuracy"] * 100
-        with col, st.container(key=f"card_{key}"):
-            html(f'''<div class="m6-card" style="display:flex;flex-direction:column;gap:12px;min-height:330px">{minis[key]}
-<div style="display:flex;align-items:center;gap:10px">{P.ring(acc, icon)}<span style="font-family:'Inter Tight',sans-serif;font-size:19px">{title}</span></div>
-<div class="m6-k" style="line-height:1.45">{desc}</div>
-<div style="margin-top:auto;display:flex;justify-content:space-between;align-items:baseline;gap:8px"><span class="m6-big" style="font-size:30px">{P.count(acc)}</span>
-<span class="m6-k">{P.idn(n_test(task), 0)} data test</span></div><span style="font-size:13px;color:#F6C177">Coba model ini →</span></div>''')
-            st.page_link(PAGES[key], label=f"Coba model {title}")
-
     quick_try()
 
     with st.container(key="pipe"):
@@ -897,6 +891,8 @@ def page_eval():
 
 # ================================================================ kanvas & navigasi
 _doodle = components.declare_component("doodle_canvas", path=str(inf.MODEL_DIR.parent / "components" / "doodle_canvas"))
+_etalase = components.declare_component("etalase", path=str(inf.MODEL_DIR.parent / "components" / "etalase"))
+_hotkeys = components.declare_component("hotkeys", path=str(inf.MODEL_DIR.parent / "components" / "hotkeys"))
 
 PAGES = {
     "home": st.Page(page_home, title="Beranda", default=True),
@@ -907,7 +903,9 @@ PAGES = {
     "evaluasi": st.Page(page_eval, title="Evaluasi", url_path="evaluasi"),
 }
 nav = st.navigation(list(PAGES.values()), position="hidden")
-if not st.session_state.get("intro_done") and st.query_params.get("intro") != "0":
+if st.query_params.get("intro") == "0":
+    st.session_state.intro_done = True
+if not st.session_state.get("intro_done"):
     intro()
     st.stop()
 nav.run()

@@ -20,55 +20,33 @@ html, body, .stApp, .stMarkdown, p, li, label, textarea, input, button { font-fa
 [data-testid="stMainBlockContainer"] { padding-top: 2.2rem; padding-bottom: 4rem; max-width: 1180px; position: relative; z-index: 1; }
 [data-testid="stSidebarNav"] { display: none; }
 
-/* ---------- sidebar dengan cincin akurasi ---------- */
-[data-testid="stSidebar"] { background: rgba(16,20,24,0.78); backdrop-filter: blur(16px); border-right: 1px solid rgba(255,255,255,0.1); }
-[data-testid="stSidebar"] > div { background: transparent; }
-.m6-brand { font-family: 'Inter Tight', sans-serif; font-size: 1.15rem; margin: 0 0 2px 10px; }
-.m6-side-note { color: var(--m6-muted); font-size: .76rem; margin: 0 0 10px 10px; }
-.m6-foot { color: var(--m6-muted); font-size: .76rem; line-height: 1.5; margin: 18px 0 0 10px; }
-[class*="st-key-nav_"] [data-testid="stPageLink"] a {
-  position: relative; display: flex; align-items: center; min-height: 52px; padding: 6px 58px 6px 58px !important;
-  border-radius: 16px; border: 1px solid transparent; background: transparent; transition: background .2s, border-color .2s;
-}
-[class*="st-key-nav_"] [data-testid="stPageLink"] a:hover { background: rgba(255,255,255,0.05); }
-[class*="st-key-nav_"] [data-testid="stPageLink"] a::before {
-  content: ""; position: absolute; left: 12px; top: 50%; width: 34px; height: 34px; margin-top: -17px; border-radius: 50%;
-  background: conic-gradient(#F6C177 calc(var(--acc) * 1%), rgba(255,255,255,0.14) 0);
-  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 2.5px));
-          mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 2.5px));
-}
-[class*="st-key-nav_"] [data-testid="stPageLink"] a::after {
-  content: var(--acc-text); position: absolute; right: 14px; font-size: .78rem; color: var(--m6-ink); font-variant-numeric: tabular-nums;
-}
-[class*="st-key-nav_"] [data-testid="stPageLink"] a [data-testid="stIconMaterial"] {
-  position: absolute; left: 21px; font-size: 16px !important; color: var(--m6-soft);
-}
-[class*="st-key-nav_"] [data-testid="stPageLink"] a p { color: #AEB5BC; font-size: .9rem; line-height: 1.25; margin: 0; white-space: normal; overflow: visible; }
-[class*="st-key-nav_"] [data-testid="stPageLink"] a span { overflow: visible; }
-[class*="st-key-nav_"] [data-testid="stPageLink"] a p::after { content: var(--sub); display: block; font-size: .7rem; color: var(--m6-muted); }
-.st-key-nav_home, .st-key-topnav_home           { --acc: 0;    --acc-text: "";       --sub: "Dashboard"; }
-.st-key-nav_gambar, .st-key-topnav_gambar       { --acc: 100;  --acc-text: "100%";   --sub: "Model Modul 5"; }
-.st-key-nav_teks, .st-key-topnav_teks           { --acc: 89;   --acc-text: "89,0%";  --sub: "Model Modul 5"; }
-.st-key-nav_tabular, .st-key-topnav_tabular     { --acc: 83.2; --acc-text: "83,2%";  --sub: "Model Modul 5"; }
-.st-key-nav_coretan, .st-key-topnav_coretan     { --acc: 97.9; --acc-text: "97,9%";  --sub: "Model tambahan"; }
-.st-key-nav_evaluasi, .st-key-topnav_evaluasi   { --acc: 0;    --acc-text: "";       --sub: "Analisis"; }
+/* ---------- tanpa sidebar: pil navigasi melayang di tengah atas ---------- */
+[data-testid="stSidebar"], [data-testid="stSidebarCollapsedControl"], [data-testid="stExpandSidebarButton"], [data-testid="stSidebarCollapseButton"] { display: none !important; }
+[data-testid="stMainBlockContainer"] { padding-top: 5.2rem; }
+.st-key-pill { position: fixed !important; top: 14px; left: 50%; transform: translateX(-50%); z-index: 999991; width: auto !important; max-width: calc(100vw - 24px);
+  padding: 5px 6px; border-radius: 999px; background: rgba(14,17,20,0.66); backdrop-filter: blur(14px); border: 1px solid rgba(255,255,255,0.14);
+  box-shadow: 0 10px 30px rgba(0,0,0,0.35); flex-wrap: nowrap !important; animation: none !important; }
+.st-key-pill > div { width: auto !important; flex: 0 0 auto !important; }
+.st-key-pill [data-testid="stPageLink"] a { border-radius: 999px; padding: 4px 14px 4px 6px; min-height: 36px; }
+.st-key-pill [data-testid="stPageLink"] a:hover { background: rgba(255,255,255,0.08); }
+.st-key-pill [data-testid="stPageLink"] a p { font-size: .85rem; color: #E9ECEF; white-space: nowrap; }
+.st-key-pill [data-testid="stPageLink"] [data-testid="stIconMaterial"] { width: 28px; height: 28px; border-radius: 50%; background: #E9ECEF; color: #101418 !important;
+  display: grid; place-items: center; font-size: 17px !important; }
+.m6-crumb { display: inline-block; padding: 0 12px; border-left: 1px solid rgba(255,255,255,0.18); color: #C3C9CF; font-size: .85rem; white-space: nowrap; }
+.st-key-pill [data-testid="stPopover"] button { border: 0 !important; background: transparent !important; min-height: 36px; padding: 0 10px; border-radius: 999px; }
+.st-key-pill [data-testid="stPopover"] button:hover { background: rgba(255,255,255,0.1) !important; }
+[data-testid="stPopoverBody"] { background: rgba(14,17,20,0.94); border: 1px solid rgba(255,255,255,0.14); border-radius: 18px; }
+[data-testid="stPopoverBody"] [data-testid="stPageLink"] a { border-radius: 12px; }
+.st-key-etalase, .st-key-etalase iframe { border-radius: 26px; }
+.st-key-quick_demo, .st-key-quick_live, .st-key-pipe { background: rgba(16,20,24,0.66); backdrop-filter: blur(12px); border: 1px solid rgba(255,255,255,0.1); border-radius: 22px; padding: 20px 22px; }
+.st-key-quick_demo [data-testid="stBaseButton-pillsActive"] { position: relative; overflow: visible; }
+.st-key-quick_demo [data-testid="stBaseButton-pillsActive"]::after { content: ""; position: absolute; right: -6px; bottom: -14px; width: 22px; height: 22px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M4 3l15 7-6.5 2L10 19z' fill='%23E9ECEF' stroke='%23101418' stroke-width='1.5' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat;
+  animation: m6-click .9s ease-out both; filter: drop-shadow(0 4px 6px rgba(0,0,0,.6)); }
+@keyframes m6-click { 0% { transform: translate(40px, 30px); opacity: 0; } 60% { transform: none; opacity: 1; } 75% { transform: scale(.85); } 100% { transform: none; } }
+@media (max-width: 760px) { [data-testid="stHeader"] { display: none !important; } [data-testid="stMainBlockContainer"] { padding-top: 4.4rem; }
+  .m6-crumb { display: none; } }
 
-/* ---------- menu atas untuk HP ---------- */
-.st-key-topnav { display: none !important; }
-@media (max-width: 760px) {
-  [data-testid="stSidebarCollapsedControl"], [data-testid="stExpandSidebarButton"], [data-testid="stSidebar"], [data-testid="stHeader"] { display: none !important; }
-  .st-key-topnav { display: flex !important; flex-direction: row !important; flex-wrap: nowrap !important; overflow-x: auto; gap: 4px !important;
-    position: sticky; top: 0; z-index: 50; margin: -0.5rem -1rem 0.5rem; padding: 8px 12px; width: auto !important;
-    background: rgba(16,20,24,0.88); backdrop-filter: blur(14px); border-bottom: 1px solid rgba(255,255,255,0.1); scrollbar-width: none; }
-  .st-key-topnav::-webkit-scrollbar { display: none; }
-  .st-key-topnav > div { width: auto !important; flex: 0 0 auto !important; }
-  .st-key-topnav [data-testid="stPageLink"] a { padding: 0 12px 0 46px !important; min-height: 44px; border-radius: 999px; }
-  .st-key-topnav [data-testid="stPageLink"] a::after, .st-key-topnav [data-testid="stPageLink"] a p::after { content: none !important; }
-  .st-key-topnav [data-testid="stPageLink"] a::before { left: 6px; }
-  .st-key-topnav [data-testid="stPageLink"] a [data-testid="stIconMaterial"] { left: 15px; }
-  .st-key-topnav [data-testid="stPageLink"] a p { white-space: nowrap; }
-  [data-testid="stMainBlockContainer"] { padding-top: 0.5rem; }
-}
 /* ---------- tombol, pil, tab ---------- */
 .stButton > button, .stDownloadButton > button {
   border-radius: 999px; border: 1px solid rgba(255,255,255,0.22); background: transparent; color: var(--m6-ink);
