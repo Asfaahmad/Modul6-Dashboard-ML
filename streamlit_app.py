@@ -206,6 +206,8 @@ def chrome(current: str, bg: str):
     pill_nav(current)
     background(bg)
     if current != "home":
+        with st.container(key="backbtn"):
+            st.page_link(PAGES["home"], label="Kembali ke etalase", icon=":material/arrow_back:")
         esc_to_home()
 
 

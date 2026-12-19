@@ -15,7 +15,9 @@ CSS = """
 :root { --m6-ink: #E9ECEF; --m6-muted: #9AA3AD; --m6-soft: #C3C9CF; --m6-warm: #F6C177; --m6-ok: #7FD3A8; --m6-bad: #F28B82; }
 html, body, .stApp, .stMarkdown, p, li, label, textarea, input, button { font-family: 'Inter', system-ui, sans-serif; color: var(--m6-ink); }
 .stApp { background: #101418; }
-[data-testid="stHeader"] { background: transparent; }
+[data-testid="stHeader"] { background: transparent; pointer-events: none; }
+[data-testid="stHeader"] * { pointer-events: none; }
+[data-testid="stHeader"] button, [data-testid="stHeader"] button *, [data-testid="stHeader"] a, [data-testid="stHeader"] a * { pointer-events: auto; }
 [data-testid="stHeaderActionElements"], [data-testid="stHeadingActionElements"] { display: none !important; }
 [data-testid="stMainBlockContainer"] { padding-top: 2.2rem; padding-bottom: 4rem; max-width: 1180px; position: relative; z-index: 1; }
 [data-testid="stSidebarNav"] { display: none; }
@@ -32,6 +34,12 @@ html, body, .stApp, .stMarkdown, p, li, label, textarea, input, button { font-fa
 .st-key-pill [data-testid="stPageLink"] a p { font-size: .85rem; color: #E9ECEF; white-space: nowrap; }
 .st-key-pill [data-testid="stPageLink"] [data-testid="stIconMaterial"] { width: 28px; height: 28px; border-radius: 50%; background: #E9ECEF; color: #101418 !important;
   display: grid; place-items: center; font-size: 17px !important; }
+.st-key-backbtn { position: fixed !important; top: 14px; left: 18px; z-index: 999991; width: auto !important; animation: none !important; }
+.st-key-backbtn [data-testid="stPageLink"] a { border-radius: 999px; min-height: 46px; padding: 4px 18px 4px 10px; background: rgba(14,17,20,0.66); backdrop-filter: blur(14px);
+  border: 1px solid rgba(255,255,255,0.18); box-shadow: 0 10px 30px rgba(0,0,0,0.35); transition: border-color .2s, transform .2s; }
+.st-key-backbtn [data-testid="stPageLink"] a:hover { border-color: rgba(246,193,119,0.7); transform: translateX(-2px); }
+.st-key-backbtn [data-testid="stPageLink"] a p { color: #E9ECEF; font-size: .85rem; white-space: nowrap; }
+.st-key-backbtn [data-testid="stIconMaterial"] { color: #F6C177 !important; }
 .m6-crumb { display: inline-block; padding: 0 12px; border-left: 1px solid rgba(255,255,255,0.18); color: #C3C9CF; font-size: .85rem; white-space: nowrap; }
 .st-key-pill [data-testid="stPopover"] button { border: 0 !important; background: transparent !important; min-height: 36px; padding: 0 10px; border-radius: 999px; }
 .st-key-pill [data-testid="stPopover"] button:hover { background: rgba(255,255,255,0.1) !important; }
@@ -45,7 +53,9 @@ html, body, .stApp, .stMarkdown, p, li, label, textarea, input, button { font-fa
   animation: m6-click .9s ease-out both; filter: drop-shadow(0 4px 6px rgba(0,0,0,.6)); }
 @keyframes m6-click { 0% { transform: translate(40px, 30px); opacity: 0; } 60% { transform: none; opacity: 1; } 75% { transform: scale(.85); } 100% { transform: none; } }
 @media (max-width: 760px) { [data-testid="stHeader"] { display: none !important; } [data-testid="stMainBlockContainer"] { padding-top: 4.4rem; }
-  .m6-crumb { display: none; } }
+  .m6-crumb { display: none; }
+  .st-key-backbtn { left: 10px; } .st-key-backbtn [data-testid="stPageLink"] a { padding: 4px 10px; } .st-key-backbtn [data-testid="stPageLink"] a p { display: none; }
+  .st-key-pill { left: auto; right: 10px; transform: none; } }
 
 /* ---------- tombol, pil, tab ---------- */
 .stButton > button, .stDownloadButton > button {
