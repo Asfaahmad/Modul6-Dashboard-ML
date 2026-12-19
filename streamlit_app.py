@@ -191,7 +191,7 @@ def pill_nav(current: str):
     with st.container(key="pill", horizontal=True, vertical_alignment="center", gap="small"):
         st.page_link(PAGES["home"], label="Dashboard ML", icon=":material/neurology:")
         st.html(f'<span class="m6-crumb">{crumb}</span>')
-        with st.popover("", icon=":material/apps:", help="Menu cepat: pindah ke model lain"):
+        with st.popover("", icon=":material/apps:"):
             for key, label, icon in NAV:
                 st.page_link(PAGES[key], label=label, icon=icon)
 
