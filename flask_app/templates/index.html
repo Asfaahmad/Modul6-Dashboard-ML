@@ -4,16 +4,33 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Tebak Coretan · Flask</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&family=Inter+Tight:wght@300;400&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Inter+Tight:wght@300;400;600&family=Recursive:slnt,wght,CASL@-15..0,300..800,0..1&display=swap">
 <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
 <body>
+<div class="bg" aria-hidden="true">
+  <div class="dots"></div>
+  <svg viewBox="0 0 1100 700" preserveAspectRatio="xMidYMid slice">
+    <path class="dp" d="M60 220 q 40 -120 120 -40 t 120 20"/>
+    <path class="dp" d="M820 140 c 40 -60 120 -60 140 0 s 60 80 0 110" style="animation-delay:-1.4s"/>
+    <path class="dp" d="M540 520 a 70 70 0 1 0 140 0 a 70 70 0 1 0 -140 0 M610 520 v -40 M610 520 h 30" style="animation-delay:-2.8s"/>
+    <path class="dp" d="M180 560 l 80 -90 l 80 90 z m 20 0 v 60 h 120 v -60" style="animation-delay:-4.2s"/>
+    <path class="dp" d="M900 470 q 60 -80 120 0 l -60 0 v 90 q 0 16 -16 16" style="animation-delay:-5.6s"/>
+  </svg>
+</div>
+
+<nav class="pill" aria-label="Navigasi">
+  <span class="logo">ML</span><span>Tebak Coretan</span>
+  <span class="sep"></span><span class="muted">versi Flask</span>
+  <a class="link" href="{{ streamlit_url }}" target="_blank" rel="noopener">Dashboard Streamlit ↗</a>
+</nav>
+
 <main>
   <header>
-    <div class="kicker">Modul 6 / extra model / versi Flask</div>
+    <div class="kicker">Modul 6 / model tambahan / deploy kedua dengan Flask</div>
     <h1>Gambar sesuatu, AI menebaknya</h1>
     <p>CNN dilatih dari nol dengan {{ "{:,}".format(n).replace(",", ".") }} coretan Google Quick, Draw!. Akurasi test
-       <b>{{ "%.1f"|format(acc * 100) }}%</b> (baseline MLP {{ "%.1f"|format(mlp * 100) }}%).</p>
+       <b>{{ "%.1f"|format(acc * 100) }}%</b>, baseline MLP {{ "%.1f"|format(mlp * 100) }}%.</p>
     <div class="chips">{% for l in labels %}<span>{{ l }}</span>{% endfor %}</div>
   </header>
 
@@ -31,13 +48,22 @@
       <div class="muted">Menurut CNN, ini adalah…</div>
       <div id="label" class="big">—</div>
       <div id="bars"></div>
-      <details>
-        <summary>Apa yang dilihat model? (28×28 piksel)</summary>
-        <canvas id="mini" width="168" height="168"></canvas>
-      </details>
+      <div id="ms" class="muted small"></div>
     </div>
   </section>
-  <footer>Asfa Ahmad · 202310370311203 · Praktikum Machine Learning, Informatika UMM</footer>
+
+  <section class="panel compare">
+    <div class="ctitle">Coretan yang sama, dua model</div>
+    <div class="cgrid">
+      <div class="side good"><div class="shead"><b>CNN 3 blok</b><span class="muted">akurasi {{ "%.1f"|format(acc * 100) }}%</span></div><div id="cnn2" class="muted">—</div></div>
+      <div class="side"><div class="shead"><b>Baseline MLP</b><span class="muted">akurasi {{ "%.1f"|format(mlp * 100) }}%</span></div><div id="mlp2" class="muted">—</div></div>
+    </div>
+    <details>
+      <summary>Apa yang dilihat model? (28×28 piksel)</summary>
+      <canvas id="mini" width="168" height="168"></canvas>
+    </details>
+  </section>
+  <footer>Asfa Ahmad · 202310370311203 · Praktikum Machine Learning, Informatika UMM · endpoint: <code>POST /predict</code>, <code>GET /api/info</code></footer>
 </main>
 <script src="{{ url_for('static', filename='app.js') }}"></script>
 </body>

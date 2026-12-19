@@ -23,7 +23,8 @@ perbandingan CNN vs baseline MLP pada coretan yang sama, dan peta data coretan (
 ```bash
 pdm install
 pdm run streamlit run streamlit_app.py     # dashboard  -> http://localhost:8501
-pdm run python flask_app/app.py            # versi Flask -> http://localhost:5000
+pdm run python flask_app/app.py
+# cek otomatis (di terminal kedua): pdm run python tools/cek_flask.py            # versi Flask -> http://localhost:5000
 ```
 
 Tanpa PDM: `pip install -r requirements.txt`, lalu perintah yang sama tanpa `pdm run`.

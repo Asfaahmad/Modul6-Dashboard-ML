@@ -46,7 +46,7 @@ def meta(task: str) -> dict:
     return inf.load_meta(task)
 
 
-@st.cache_resource(show_spinner="Memuat model…")
+@st.cache_resource(show_spinner="Menyiapkan model… pertama kali butuh beberapa detik, setelah itu langsung cepat.")
 def warm(name: str):
     return {"image": inf.image_model, "text": inf.text_session, "tabular": inf.tabular_model,
             "doodle": inf.doodle_model}[name]()

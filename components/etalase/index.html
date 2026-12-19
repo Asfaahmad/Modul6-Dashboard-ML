@@ -65,6 +65,7 @@
   .ctrl { position: absolute; right: 28px; bottom: 28px; z-index: 10; display: flex; align-items: center; gap: 8px; }
   .kbd { display: inline-grid; place-items: center; min-width: 22px; height: 22px; padding: 0 5px; border-radius: 6px; border: 1px solid rgba(255,255,255,0.3); font-size: 11px; color: rgba(233,236,239,0.8); }
   .hint { display: flex; align-items: center; gap: 4px; margin-right: 8px; font-size: 11px; color: rgba(233,236,239,0.6); }
+  .swipe { display: none; font-size: 11px; color: rgba(233,236,239,0.6); }
   .arrow { width: 44px; height: 44px; border-radius: 50%; border: 1px solid rgba(255,255,255,0.3); background: rgba(14,17,20,0.4); color: #E9ECEF; font-size: 18px; }
   .arrow:hover { border-color: #fff; } .arrow:disabled { opacity: .35; cursor: default; }
   .disc { border: 0; border-radius: 999px; min-height: 44px; padding: 0 8px 0 18px; background: #fff; color: #101418; font-weight: 600; font-size: 13px;
@@ -75,7 +76,7 @@
   @media (max-width: 760px) {
     .p0 { left: 50%; top: 44%; transform: translate(-50%,-50%) scale(.82); } .p1 { left: 98%; } .p2, .p3, .p4 { left: 120%; }
     .info { left: 18px; bottom: 92px; max-width: 90%; } .ctrl { left: 18px; right: 18px; bottom: 22px; justify-content: space-between; }
-    .hint { display: none; } .ghost { top: 24%; } .filters { left: 14px; top: 14px; } .counter { display: none; } .name { font-size: 28px; }
+    .hint { display: none; } .swipe { display: inline; position: absolute; left: 0; right: 0; bottom: 56px; text-align: center; } .ghost { top: 24%; } .filters { left: 14px; top: 14px; } .counter { display: none; } .name { font-size: 28px; }
   }
   @media (prefers-reduced-motion: reduce) { .deco *, .it, .ghost, .info, .draw, .bgl { transition: none !important; animation: none !important; } }
 </style>
@@ -90,6 +91,7 @@
   <div class="info" id="info"></div>
   <div class="ctrl">
     <span class="hint"><span class="kbd">←</span><span class="kbd">→</span>&nbsp;geser · <span class="kbd">Enter</span>&nbsp;buka</span>
+    <span class="swipe">usap untuk geser</span>
     <button type="button" class="arrow" id="prev" aria-label="Model sebelumnya">‹</button>
     <button type="button" class="arrow" id="next" aria-label="Model berikutnya">›</button>
     <button type="button" class="disc" id="open">COBA MODEL <b>›</b></button>
@@ -149,6 +151,15 @@
     else if (e.key === "Enter" && (t === $("stage") || t === document.body || (t && t.ownerDocument !== document))) { e.preventDefault(); openModel(); }
   }
   window.addEventListener("keydown", onKey);
+  // Usap kiri/kanan di layar sentuh
+  let sx = null, sy = null;
+  $("stage").addEventListener("touchstart", ev => { const t = ev.touches[0]; sx = t.clientX; sy = t.clientY; }, { passive: true });
+  $("stage").addEventListener("touchend", ev => {
+    if (sx === null) return;
+    const t = ev.changedTouches[0], dx = t.clientX - sx, dy = t.clientY - sy;
+    if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy) * 1.3) move(dx < 0 ? 1 : -1);
+    sx = sy = null;
+  }, { passive: true });
   // Tombol panah juga bekerja saat fokus ada di halaman Streamlit (di luar iframe ini).
   try {
     const P = window.parent;

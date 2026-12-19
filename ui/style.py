@@ -91,6 +91,10 @@ html, body, .stApp, .stMarkdown, p, li, label, textarea, input, button { font-fa
 [data-testid="stMainBlockContainer"] > div > [data-testid="stVerticalBlock"] > div:nth-child(5) { animation-delay: .32s; }
 [data-testid="stMainBlockContainer"] > div > [data-testid="stVerticalBlock"] > div:nth-child(n+6) { animation-delay: .4s; }
 
+[data-testid="stSpinner"] { display: inline-flex; align-items: center; gap: 12px; padding: 12px 18px; border-radius: 999px; background: rgba(246,193,119,0.1);
+  border: 1px solid rgba(246,193,119,0.35); color: #F6C177; }
+[data-testid="stSpinner"] i { border-color: rgba(246,193,119,0.25) !important; border-top-color: #F6C177 !important; }
+
 /* ---------- komponen dashboard ---------- */
 .m6-card { background: rgba(16,20,24,0.66); backdrop-filter: blur(12px); border: 1px solid rgba(255,255,255,0.1); border-radius: 22px;
   padding: 22px; color: var(--m6-ink); box-sizing: border-box; }
