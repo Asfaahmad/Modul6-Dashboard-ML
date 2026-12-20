@@ -8,6 +8,7 @@ Endpoint:
     GET  /api/info    info model (kelas, akurasi) -> untuk cek server hidup
     POST /predict     {"image": "<data URL PNG>"} -> tebakan CNN, tebakan MLP, bitmap 28x28
 """
+import os
 import sys
 import time
 from pathlib import Path
@@ -55,4 +56,7 @@ def predict():
 if __name__ == "__main__":
     inf.doodle_model()            # muat model sekali saat server dinyalakan
     inf.doodle_mlp()
-    app.run(host="0.0.0.0", port=5000, debug=False)
+    # Di Mac, port 5000 sering dipakai AirPlay Receiver -> jalankan dengan PORT=5001
+    port = int(os.environ.get("PORT", 5000))
+    print(f"Buka http://localhost:{port}")
+    app.run(host="0.0.0.0", port=port, debug=False)
