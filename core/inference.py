@@ -18,6 +18,22 @@ import numpy as np
 from PIL import Image, ImageOps
 
 os.environ.setdefault("TF_CPP_MIN_LOG_LEVEL", "2")
+
+
+def _infer(model, x):
+    """Panggil model langsung (bukan model.predict).
+
+    model.predict membuat ulang graf TensorFlow setiap ukuran batch berubah
+    (1 gambar, 30 baris what-if, ...) sehingga muncul peringatan "retracing"
+    dan prediksi pertama tiap ukuran jadi lambat. Untuk input kecil seperti di
+    dashboard, memanggil model langsung lebih cepat dan hasilnya sama.
+    """
+    n = len(x["num"]) if isinstance(x, dict) else len(x)
+    if n <= 1024:
+        return np.asarray(model(x, training=False))
+    parts = [_infer(model, {k: v[i:i + 1024] for k, v in x.items()} if isinstance(x, dict) else x[i:i + 1024])
+             for i in range(0, n, 1024)]
+    return np.concatenate(parts)
 MODEL_DIR = Path(__file__).resolve().parent.parent / "models"
 
 
@@ -42,7 +58,7 @@ def predict_image(img: Image.Image) -> dict:
     meta = load_meta("image")
     size = tuple(meta["img_size"])
     arr = np.asarray(ImageOps.exif_transpose(img).convert("RGB").resize(size, Image.BILINEAR), dtype="float32")
-    probs = image_model().predict(arr[None], verbose=0)[0]
+    probs = _infer(image_model(), arr[None].astype("float32"))[0]
     return dict(zip(meta["class_names"], probs.astype(float)))
 
 
@@ -209,7 +225,7 @@ def tabular_inputs(X: np.ndarray) -> dict:
 
 def predict_tabular(rows: list[dict]) -> np.ndarray:
     """Probabilitas pendapatan >50K untuk tiap baris data mentah."""
-    return tabular_model().predict(tabular_inputs(tabular_encode(rows)), verbose=0).ravel()
+    return _infer(tabular_model(), tabular_inputs(tabular_encode(rows))).ravel()
 
 
 # ------------------------------------------------------------------ extra: coretan
@@ -245,7 +261,7 @@ def predict_doodle(img: Image.Image) -> tuple[dict, np.ndarray | None]:
     arr = doodle_preprocess(img)
     if arr is None:
         return {}, None
-    probs = doodle_model().predict(arr[None, ..., None], verbose=0)[0]
+    probs = _infer(doodle_model(), arr[None, ..., None].astype("float32"))[0]
     return dict(zip(meta["labels_id"], probs.astype(float))), arr
 
 
@@ -268,7 +284,7 @@ def predict_doodle_mlp(arr: np.ndarray | None) -> dict:
     model = doodle_mlp()
     if model is None or arr is None:
         return {}
-    probs = model.predict(arr[None, ..., None], verbose=0)[0]
+    probs = _infer(model, arr[None, ..., None].astype("float32"))[0]
     return dict(zip(load_meta("doodle")["labels_id"], probs.astype(float)))
 
 
