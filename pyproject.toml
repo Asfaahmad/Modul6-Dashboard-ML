@@ -3,7 +3,7 @@ name = "modul6-dashboard"
 version = "0.1.0"
 description = "Dashboard Modul 6: deployment model Modul 5 (gambar, teks, tabular) + extra model tebak coretan"
 authors = [{ name = "Asfa ahmad", email = "asfaahmad007@gmail.com" }]
-requires-python = ">=3.10,<3.14"
+requires-python = ">=3.11,<3.14"
 dependencies = [
     "streamlit>=1.40",
     "tensorflow-cpu==2.21.0; sys_platform != 'darwin'",
