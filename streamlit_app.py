@@ -14,6 +14,7 @@ import streamlit.components.v1 as components
 from PIL import Image
 
 from core import inference as inf
+from ui import charts as C
 from ui import parts as P
 from ui.style import BAD, COOL, CSS, INK, LINE, MUTED, OK, SOFT, WARM
 
@@ -875,58 +876,56 @@ YAMNet sudah dilatih pada ±2 juta klip YouTube (AudioSet), jadi cukup ditambah 
 
 
 # ================================================================ evaluasi
+def f1_html(v: float) -> str:
+    """F1 seperti 0,790 dengan tiga digit desimal yang menghitung naik."""
+    k = int(round(v * 1000))
+    return f'0,<span class="m6-cnt" style="--m6n:{k}"></span>' if 100 <= k < 1000 else P.idn(v, 3)
+
+
 def page_eval():
     chrome("evaluasi", "eval")
     html(P.hero("Evaluasi", "Seberapa bagus tiap model, dan di mana salahnya?",
                 "Perbandingan semua model, peta data suara, lalu detail tiap model: kurva training, confusion matrix, dan kesalahan yang paling sering."))
     rows = []
-    for key, name in [("image", "Gambar / MobileNetV2"), ("text", "Teks / RoBERTa"), ("tabular", "Tabular / FT-Transformer"), ("sound", "Suara / YAMNet")]:
+    for key, name in [("image", "Gambar · MobileNetV2"), ("text", "Teks · RoBERTa"), ("tabular", "Tabular · FT-Transformer"), ("sound", "Suara · YAMNet")]:
         mm = meta(key)
-        rows.append({"Model": name, "Akurasi": mm["test_accuracy"], "Macro F1": mm["report"]["macro avg"]["f1-score"]})
-    df = pd.DataFrame(rows)
-    fig = go.Figure()
-    fig.add_trace(go.Bar(name="Akurasi", x=df["Model"], y=df["Akurasi"] * 100, marker_color=WARM,
-                         text=[P.idn(v * 100) for v in df["Akurasi"]], textposition="outside"))
-    fig.add_trace(go.Bar(name="Macro F1", x=df["Model"], y=df["Macro F1"] * 100, marker_color=COOL,
-                         text=[P.idn(v * 100) for v in df["Macro F1"]], textposition="outside"))
-    chart_layout(fig, 300, barmode="group", yaxis=dict(range=[0, 112], title="%"), legend=dict(orientation="h", y=1.15))
+        rows.append({"name": name, "acc": mm["test_accuracy"], "f1": mm["report"]["macro avg"]["f1-score"]})
+    html(C.compare_bars(rows, [("acc", "Akurasi", WARM), ("f1", "Macro F1", COOL)]))
 
     emb = inf.load_json("sound", "embedding_2d.json")
     if emb:
-        html('''<div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap;margin-top:6px">
-<span style="font-family:'Inter Tight',sans-serif;font-size:20px">Peta data suara</span><span class="m6-k">''' + P.esc(emb["method"]) +
-             ''' · 400 rekaman test (fold 5)</span></div>''')
-        palette = ["#F6C177", "#8AB4F8", "#F28B82", "#7FD3A8", "#B4A7F5"]
         x, y, lab, pred = map(np.array, (emb["x"], emb["y"], emb["label"], emb["pred"]))
-        names, groups = emb["labels_id"], emb["groups"]
-        grp = lab // 10
-        fig = go.Figure()
-        for g, gname in enumerate(groups):
-            s_ = grp == g
-            fig.add_trace(go.Scattergl(x=x[s_], y=y[s_], mode="markers", name=gname,
-                                       marker=dict(size=7, color=palette[g], opacity=0.85, line=dict(width=0)),
-                                       customdata=np.array([[names[a], names[b]] for a, b in zip(lab[s_], pred[s_])]),
-                                       hovertemplate="asli: %{customdata[0]}<br>tebakan: %{customdata[1]}<extra></extra>"))
-        wrong = lab != pred
-        fig.add_trace(go.Scattergl(x=x[wrong], y=y[wrong], mode="markers", name="salah tebak",
-                                   marker=dict(size=12, color="rgba(0,0,0,0)", line=dict(width=1.5, color="#FFFFFF")), hoverinfo="skip"))
-        fig.update_xaxes(visible=False)
-        fig.update_yaxes(visible=False)
-        chart_layout(fig, 460, legend=dict(orientation="h", y=-0.05), margin=dict(l=0, r=0, t=10, b=10))
-        st.caption("Tiap titik satu rekaman dari data test, warnanya menunjukkan kelompok suara. Rekaman yang mirip menurut YAMNet letaknya berdekatan. "
-                   "Lingkaran putih = rekaman yang salah ditebak. Arahkan kursor untuk melihat label asli dan tebakannya.")
+        html(C.scatter(x, y, lab // 10, lab != pred, emb["groups"], C.GROUP_COLORS, "Peta data suara",
+                       "t-SNE dari embedding YAMNet · 400 rekaman test (fold 5)"))
+        st.caption("Tiap titik satu rekaman, warnanya kelompok suara. Rekaman yang mirip menurut YAMNet letaknya berdekatan; "
+                   "lingkaran putih = salah tebak.")
+        with st.expander("Versi interaktif (arahkan kursor untuk melihat label tiap titik)"):
+            names = emb["labels_id"]
+            fig = go.Figure()
+            for g, gname in enumerate(emb["groups"]):
+                s_ = (lab // 10) == g
+                fig.add_trace(go.Scattergl(x=x[s_], y=y[s_], mode="markers", name=gname,
+                                           marker=dict(size=7, color=C.GROUP_COLORS[g], opacity=0.85, line=dict(width=0)),
+                                           customdata=np.array([[names[a], names[b]] for a, b in zip(lab[s_], pred[s_])]),
+                                           hovertemplate="asli: %{customdata[0]}<br>tebakan: %{customdata[1]}<extra></extra>"))
+            wrong = lab != pred
+            fig.add_trace(go.Scattergl(x=x[wrong], y=y[wrong], mode="markers", name="salah tebak",
+                                       marker=dict(size=12, color="rgba(0,0,0,0)", line=dict(width=1.5, color="#FFFFFF")), hoverinfo="skip"))
+            fig.update_xaxes(visible=False)
+            fig.update_yaxes(visible=False)
+            chart_layout(fig, 460, legend=dict(orientation="h", y=-0.05), margin=dict(l=0, r=0, t=10, b=10))
 
     choice = st.pills("Lihat detail model", ["Gambar", "Teks", "Tabular", "Tebak Suara"], default="Tebak Suara")
     key = {"Gambar": "image", "Teks": "text", "Tabular": "tabular", "Tebak Suara": "sound"}[choice or "Tebak Suara"]
     mm = meta(key)
     labels = {"image": [IMG_NAMES[c] for c in mm.get("class_names", [])], "text": [SENT_NAMES[l] for l in mm.get("labels", [])],
               "tabular": ["≤ $50K", "> $50K"], "sound": mm.get("labels_id", [])}[key]
-    tiles = [("Akurasi test", P.idn(mm["test_accuracy"] * 100) + "%", None),
-             ("Macro F1", P.idn(mm["report"]["macro avg"]["f1-score"], 3), None),
-             ("Data test", P.idn(n_test(key), 0), None)]
+    tiles = [("Akurasi test", P.count(mm["test_accuracy"] * 100), None),
+             ("Macro F1", f1_html(mm["report"]["macro avg"]["f1-score"]), None),
+             ("Data test", P.count(n_test(key), 0, ""), None)]
     if key == "sound":
         tiles[0] = ("Akurasi test", tiles[0][1], f"+{P.idn((mm['test_accuracy'] - mm['cnn']['accuracy']) * 100)} poin vs CNN dari nol")
-        tiles[2] = ("CNN dari nol", P.idn(mm["cnn"]["accuracy"] * 100) + "%", None)
+        tiles[2] = ("CNN dari nol", P.count(mm["cnn"]["accuracy"] * 100, 2), None)
     if key == "text":
         tiles[0] = ("Akurasi test", tiles[0][1], f"+{P.idn((mm['test_accuracy'] - mm['accuracy_before_finetune']) * 100)} poin vs sebelum fine-tune")
     html('<div class="m6-grid" style="--cols:3">' + "".join(
@@ -935,35 +934,35 @@ def page_eval():
         for k, v, d in tiles) + "</div>")
 
     cm = np.array(mm["confusion_matrix"])
-    c1, c2 = st.columns([1.4, 1], gap="large")
-    with c1:
-        big = len(cm) > 12
-        fig = go.Figure(go.Heatmap(z=np.log1p(cm), x=labels, y=labels, showscale=False, text=cm, texttemplate="" if big else "%{text}",
-                                   colorscale=[[0, "rgba(246,193,119,0.03)"], [0.5, "rgba(246,193,119,0.35)"], [1, "#F6C177"]],
-                                   textfont=dict(size=11), hovertemplate="asli %{y} → tebakan %{x}: %{text}<extra></extra>"))
-        if big:
-            fig.update_xaxes(tickfont=dict(size=8), tickangle=-90)
-            fig.update_yaxes(tickfont=dict(size=8))
-        chart_layout(fig, 640 if big else 420, title="Confusion matrix (baris = label asli)", yaxis=dict(autorange="reversed"))
-    with c2:
-        pairs = sorted(((labels[i], labels[j], int(cm[i, j])) for i in range(len(cm)) for j in range(len(cm)) if i != j and cm[i, j] > 0),
-                       key=lambda t: -t[2])[:6 if big else 4]
-        items = "".join(f'<div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid rgba(255,255,255,0.08);padding-bottom:10px">'
-                        f'<span>{a} <span style="color:#9AA3AD">ditebak</span> {b}</span><span style="color:#F6C177;font-variant-numeric:tabular-nums">{n}×</span></div>'
-                        for a, b, n in pairs) or '<span class="m6-k">Tidak ada salah tebak di data test.</span>'
-        html(f'<div class="m6-card" style="display:flex;flex-direction:column;gap:14px"><span class="m6-k">Kesalahan paling sering</span>{items}</div>')
-    h = mm["history"]
-    fig = go.Figure()
-    for k, color, dash in [("accuracy", COOL, None), ("val_accuracy", WARM, None), ("loss", COOL, "dot"), ("val_loss", WARM, "dot")]:
-        if k in h:
-            fig.add_trace(go.Scatter(y=h[k], x=list(range(1, len(h[k]) + 1)), name=k, line=dict(color=color, dash=dash, width=2.5)))
-    chart_layout(fig, 320, title="Kurva training", xaxis_title="Epoch", legend=dict(orientation="h", y=-0.3))
+    big = len(cm) > 12
+    pairs = sorted(((labels[i], labels[j], int(cm[i, j])) for i in range(len(cm)) for j in range(len(cm)) if i != j and cm[i, j] > 0),
+                   key=lambda t: -t[2])[:6 if big else 4]
+    if big:
+        html(C.heatmap(cm, labels))
+        c1, c2 = st.columns([1, 1], gap="large")
+        with c1:
+            html(C.mistakes(pairs))
+        with c2:
+            pg = mm["per_group"]
+            order = [pg["labels"].index(g) for g in mm["groups"] if g in pg["labels"]]
+            html(C.group_bars([pg["labels"][i] for i in order],
+                              [("YAMNet", [pg["yamnet"][i] for i in order], WARM), ("CNN dari nol", [pg["cnn"][i] for i in order], COOL)],
+                              "Akurasi per kelompok suara (%)"))
+    else:
+        c1, c2 = st.columns([1.4, 1], gap="large")
+        with c1:
+            html(C.heatmap(cm, labels))
+        with c2:
+            html(C.mistakes(pairs))
+    html(C.curves(mm["history"], "Kurva training" + (" · YAMNet + classifier" if key == "sound" else "")))
+    if key == "sound" and "history_cnn" in mm:
+        html(C.curves(mm["history_cnn"], "Kurva training · CNN dari nol (pembanding, terlihat overfitting)"))
     with st.expander("Laporan klasifikasi lengkap"):
         st.dataframe(pd.DataFrame(mm["report"]).T.drop(index=["accuracy"], errors="ignore").round(4), width="stretch")
     if key == "tabular" and "importance" in mm:
-        imp = pd.Series(mm["importance"]).sort_values()
-        fig = go.Figure(go.Bar(x=imp.values, y=[TAB_LABELS.get(i, i) for i in imp.index], orientation="h", marker_color=WARM))
-        chart_layout(fig, 380, title="Kolom paling berpengaruh (permutation importance)")
+        imp = pd.Series(mm["importance"]).sort_values(ascending=False)
+        html('<div class="m6-card" style="display:flex;flex-direction:column;gap:12px"><span class="m6-k">Kolom paling berpengaruh (permutation importance)</span>'
+             + "".join(P.bar(TAB_LABELS.get(i, i), 100 * v / imp.max(), WARM, value=P.idn(v, 3)) for i, v in imp.items()) + "</div>")
 
 
 # ================================================================ komponen & navigasi

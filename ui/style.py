@@ -168,8 +168,8 @@ pre.m6-code { margin: 0; padding: 14px 16px; border-radius: 14px; background: #0
   .m6-grid { grid-template-columns: repeat(var(--cols-sm, 1), minmax(0, 1fr)); }
   .m6-hide-sm { display: none !important; }
 }
-.m6-eqbar { flex: 1; min-width: 3px; border-radius: 3px; background: rgba(180,167,245,.55); transform-origin: bottom; animation: m6-eq 1.4s ease-in-out infinite alternate; }
-@keyframes m6-eq { from { transform: scaleY(.3); } to { transform: scaleY(1); } }
+.m6-eqbar { flex: 1; min-width: 3px; border-radius: 3px; background: rgba(180,167,245,.55); transform-origin: bottom; animation: m6-eq2 1.4s ease-in-out infinite alternate; }
+@keyframes m6-eq2 { from { transform: scaleY(.3); } to { transform: scaleY(1); } }
 .m6-ring { position: absolute; left: 0; top: 0; width: 140px; height: 140px; margin: -70px 0 0 -70px; border-radius: 50%; border: 2px solid rgba(180,167,245,.35);
   opacity: 0; animation: m6-ring 6s ease-out infinite; }
 @keyframes m6-ring { 0% { transform: scale(.3); opacity: .7; } 100% { transform: scale(5); opacity: 0; } }
