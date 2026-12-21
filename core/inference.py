@@ -4,7 +4,7 @@ Model yang dipakai:
 - Gambar  : MobileNetV2 (Task 1 Modul 5) -> klasifikasi batu / gunting / kertas
 - Teks    : RoBERTa sentimen (Task 2 Modul 5), dijalankan sebagai ONNX int8
 - Tabular : FT-Transformer + pre-training (Task 3 Modul 5) -> pendapatan >50K
-- Extra   : CNN coretan tangan Quick, Draw! (model tambahan Modul 6)
+- Extra   : suara lingkungan ESC-50, YAMNet + classifier (model tambahan Modul 6), CNN dari nol sebagai pembanding
 """
 import base64
 import io
@@ -228,64 +228,86 @@ def predict_tabular(rows: list[dict]) -> np.ndarray:
     return _infer(tabular_model(), tabular_inputs(tabular_encode(rows))).ravel()
 
 
-# ------------------------------------------------------------------ extra: coretan
+# ------------------------------------------------------------------ extra: suara lingkungan (ESC-50)
+SR = 16000            # YAMNet dan CNN memakai audio 16 kHz mono
+CLIP = 5 * SR         # CNN menerima tepat 5 detik (sama dengan rekaman ESC-50)
+MAX_SECONDS = 30      # audio yang lebih panjang dipotong supaya prediksi tetap cepat
+
+
 @lru_cache(maxsize=1)
-def doodle_model():
+def sound_model():
+    """SavedModel gabungan YAMNet + classifier. Input: gelombang 16 kHz. Output: probs, embedding, spectrogram."""
+    import tensorflow as tf
+    return tf.saved_model.load(str(MODEL_DIR / "sound" / "sound_yamnet"))
+
+
+@lru_cache(maxsize=1)
+def sound_cnn():
+    """CNN dari nol (baseline) pada log-mel spectrogram."""
     import keras
-    return keras.models.load_model(MODEL_DIR / "doodle" / "doodle_cnn.keras", compile=False)
+    return keras.models.load_model(MODEL_DIR / "sound" / "sound_cnn.keras", compile=False)
 
 
-def doodle_preprocess(img: Image.Image) -> np.ndarray | None:
-    """Coretan gelap di latar terang -> bitmap 28x28 gaya Quick, Draw! (coretan terang di latar gelap)."""
-    rgba = img.convert("RGBA")
-    bg = Image.new("RGBA", rgba.size, (255, 255, 255, 255))
-    gray = np.asarray(Image.alpha_composite(bg, rgba).convert("L"), dtype="float32")
-    ink = 255.0 - gray
-    ys, xs = np.where(ink > 30)
-    if len(xs) == 0:
-        return None
-    ink = ink[ys.min():ys.max() + 1, xs.min():xs.max() + 1]
-    h, w = ink.shape
-    side = int(max(h, w) * 1.12) + 1               # kotak persegi + margin tipis
-    canvas = np.zeros((side, side), dtype="float32")
-    canvas[(side - h) // 2:(side - h) // 2 + h, (side - w) // 2:(side - w) // 2 + w] = ink
-    small = Image.fromarray(canvas.astype("uint8")).resize((28, 28), Image.LANCZOS)
-    arr = np.asarray(small, dtype="float32")
-    if arr.max() > 0:
-        arr = arr / arr.max()
-    return arr
+def sound_param_count() -> int:
+    """Jumlah angka bobot di SavedModel YAMNet + classifier (dibaca dari checkpoint-nya)."""
+    import tensorflow as tf
+    path = str(MODEL_DIR / "sound" / "sound_yamnet" / "variables" / "variables")
+    return sum(int(np.prod(shape)) for name, shape in tf.train.list_variables(path) if shape)
 
 
-def predict_doodle(img: Image.Image) -> tuple[dict, np.ndarray | None]:
-    meta = load_meta("doodle")
-    arr = doodle_preprocess(img)
-    if arr is None:
-        return {}, None
-    probs = _infer(doodle_model(), arr[None, ..., None].astype("float32"))[0]
-    return dict(zip(meta["labels_id"], probs.astype(float))), arr
+def load_audio(data: bytes | str | Path) -> np.ndarray:
+    """Baca wav/flac/ogg/mp3 -> mono float32 16 kHz (cara yang sama dengan notebook: soundfile + resample_poly)."""
+    import soundfile as sf
+    from scipy.signal import resample_poly
+    x, sr = sf.read(io.BytesIO(data) if isinstance(data, (bytes, bytearray)) else str(data), dtype="float32", always_2d=True)
+    x = x.mean(axis=1)
+    if sr != SR:
+        g = np.gcd(int(sr), SR)
+        x = resample_poly(x, SR // g, int(sr) // g)
+    return np.asarray(x[:MAX_SECONDS * SR], dtype="float32")
 
 
-def image_from_data_url(data_url: str) -> Image.Image:
-    return Image.open(io.BytesIO(base64.b64decode(data_url.split(",", 1)[1])))
+def fit_clip(wave: np.ndarray) -> np.ndarray:
+    """Untuk CNN: ambil 5 detik di tengah, atau tambahkan hening di belakang kalau lebih pendek."""
+    if len(wave) >= CLIP:
+        start = (len(wave) - CLIP) // 2
+        return wave[start:start + CLIP]
+    return np.pad(wave, (0, CLIP - len(wave)))
 
 
-# ---------------------------------------------------------------- tambahan untuk dashboard
-@lru_cache
-def doodle_mlp():
-    """Baseline MLP (tanpa konvolusi) untuk dibandingkan dengan CNN. None kalau filenya belum ada."""
-    path = MODEL_DIR / "doodle" / "baseline_mlp.keras"
-    if not path.exists():
-        return None
-    import keras
-    return keras.models.load_model(path, compile=False)
+def logmel(wave: np.ndarray) -> np.ndarray:
+    """Log-mel spectrogram 498 x 64, sama persis dengan fungsi logmel di notebook."""
+    import tensorflow as tf
+    stft = tf.signal.stft(tf.constant(wave, tf.float32), frame_length=400, frame_step=160, fft_length=512)
+    mel_w = tf.signal.linear_to_mel_weight_matrix(64, 257, SR, 60.0, 7800.0)
+    return tf.math.log(tf.tensordot(tf.abs(stft), mel_w, 1) + 1e-6).numpy()
 
 
-def predict_doodle_mlp(arr: np.ndarray | None) -> dict:
-    model = doodle_mlp()
-    if model is None or arr is None:
-        return {}
-    probs = _infer(model, arr[None, ..., None].astype("float32"))[0]
-    return dict(zip(load_meta("doodle")["labels_id"], probs.astype(float)))
+def predict_sound(wave: np.ndarray) -> tuple[dict, np.ndarray]:
+    """YAMNet + classifier. Mengembalikan peluang 50 kelas (nama Indonesia) dan log-mel spectrogram YAMNet."""
+    import tensorflow as tf
+    out = sound_model().predict(tf.constant(wave, tf.float32))
+    names = load_meta("sound")["labels_id"]
+    return dict(zip(names, out["probs"].numpy().astype(float))), out["spectrogram"].numpy()
+
+
+def predict_sound_cnn(wave: np.ndarray) -> dict:
+    spec = logmel(fit_clip(wave))[None, ..., None]
+    probs = _infer(sound_cnn(), spec)[0]
+    return dict(zip(load_meta("sound")["labels_id"], probs.astype(float)))
+
+
+def sound_group(label: str) -> str:
+    m = load_meta("sound")
+    return m["groups"][m["group_of"][m["labels_id"].index(label)]]
+
+
+def wav_bytes(wave: np.ndarray) -> bytes:
+    """Gelombang float32 -> file WAV 16-bit di memori (untuk pemutar audio)."""
+    import soundfile as sf
+    buf = io.BytesIO()
+    sf.write(buf, np.clip(wave, -1, 1), SR, format="WAV", subtype="PCM_16")
+    return buf.getvalue()
 
 
 def load_json(task: str, name: str) -> dict | None:
@@ -295,6 +317,6 @@ def load_json(task: str, name: str) -> dict | None:
 
 def model_files_size(task: str) -> int:
     """Total ukuran file model (byte) untuk satu task, tanpa contoh gambar & file cek."""
-    skip = ("check", "meta", "samples", "tokenizer", "embedding", "baseline")
+    skip = ("check", "meta", "samples", "tokenizer", "embedding", "baseline", "sound_cnn")
     return sum(p.stat().st_size for p in (MODEL_DIR / task).rglob("*")
                if p.is_file() and not any(s in str(p.relative_to(MODEL_DIR / task)) for s in skip))

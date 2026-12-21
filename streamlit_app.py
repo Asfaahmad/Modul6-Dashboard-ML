@@ -1,4 +1,4 @@
-"""Dashboard Modul 6 — deployment model Modul 5 (gambar, teks, tabular) + model tambahan (tebak coretan).
+"""Dashboard Modul 6 — deployment model Modul 5 (gambar, teks, tabular) + model tambahan (tebak suara lingkungan, ESC-50).
 
 Asfa Ahmad — 202310370311203 — Praktikum Machine Learning, Informatika UMM
 Jalankan: pdm run streamlit run streamlit_app.py
@@ -49,7 +49,7 @@ def meta(task: str) -> dict:
 @st.cache_resource(show_spinner="Menyiapkan model… pertama kali butuh beberapa detik, setelah itu langsung cepat.")
 def warm(name: str):
     return {"image": inf.image_model, "text": inf.text_session, "tabular": inf.tabular_model,
-            "doodle": inf.doodle_model}[name]()
+            "sound": inf.sound_model}[name]()
 
 
 @st.cache_data
@@ -58,6 +58,8 @@ def model_facts(task: str) -> dict:
     size = P.human_size(inf.model_files_size(task))
     if task == "text":
         params = "±125 jt"          # RoBERTa-base (ONNX tidak menyimpan hitungan parameter)
+    elif task == "sound":           # SavedModel YAMNet + classifier: hitung dari variabelnya
+        params = P.human_params(inf.sound_param_count())
     else:
         params = P.human_params(warm(task).count_params())
     return {"params": params, "size": size}
@@ -110,14 +112,11 @@ def background(kind: str):
         inner = ('<div style="position:absolute;left:0;right:0;bottom:0;height:32%;display:flex;gap:10px;align-items:flex-end;padding:0 20px;opacity:.55">'
                  + "".join(f'<div class="m6-col" style="height:{40 + (i * 37) % 60}%;animation-delay:-{(i * 0.37) % 3.2:.2f}s"></div>' for i in range(28))
                  + "</div>")
-    elif kind == "doodle":
-        paths = ["M60 220 q 40 -120 120 -40 t 120 20", "M820 140 c 40 -60 120 -60 140 0 s 60 80 0 110",
-                 "M520 520 a 70 70 0 1 0 140 0 a 70 70 0 1 0 -140 0", "M180 560 l 80 -90 l 80 90 z m 20 0 v 60 h 120 v -60",
-                 "M900 480 q 60 -80 120 0 l -60 0 v 90 q 0 16 -16 16"]
-        strokes = "".join(f'<path class="d" d="{d}" fill="none" stroke="rgba(246,193,119,0.3)" stroke-width="3" stroke-linecap="round" '
-                          f'style="animation-delay:-{k * 1.4}s"/>' for k, d in enumerate(paths))
-        inner = ('<div class="m6-dots" style="background-size:22px 22px"></div>'
-                 + P.svg_img(strokes, 1100, 700, css=draw_css(7), style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover"))
+    elif kind == "sound":
+        rings = "".join(f'<span class="m6-ring" style="animation-delay:-{k * 1.2:.1f}s"></span>' for k in range(5))
+        bars = "".join(f'<i class="m6-eqbar" style="height:{14 + (k * 37) % 70}%;animation-delay:-{(k * .23) % 2.4:.2f}s"></i>' for k in range(48))
+        inner = (f'<div class="m6-dots" style="background-size:26px 26px"></div><div style="position:absolute;right:6%;top:18%">{rings}</div>'
+                 f'<div style="position:absolute;left:0;right:0;bottom:0;height:22%;display:flex;gap:6px;align-items:flex-end;padding:0 18px;opacity:.16">{bars}</div>')
     else:  # evaluasi
         inner = ('<div style="position:absolute;inset:0;display:grid;grid-template-columns:repeat(10,minmax(0,1fr));grid-template-rows:repeat(6,minmax(0,1fr));gap:14px;padding:14px">'
                  + "".join(f'<div class="m6-hc" style="animation-delay:-{(i * 0.73) % 4:.2f}s"></div>' for i in range(60)) + "</div>")
@@ -170,18 +169,22 @@ def performance(task: str, tiles: list[tuple[str, str]], f1_names: dict | None =
     m = meta(task)
     rep = {k: v for k, v in m["report"].items() if isinstance(v, dict) and "avg" not in k}
     items = [((f1_names or {}).get(k, k), v["f1-score"]) for k, v in rep.items()]
+    title = "F1-score per kelas (data test)"
     if top:
         items = sorted(items, key=lambda kv: -kv[1])
+        if len(items) > top:
+            items = items[:top // 2] + items[-(top // 2):]
+            title = f"F1-score: {top // 2} kelas terbaik dan {top // 2} tersulit (data test)"
     tiles_html = "".join(f'<div class="m6-card"><div class="m6-k">{k}</div><div class="m6-big" style="font-size:32px">{v}</div></div>' for k, v in tiles)
     bars = "".join(P.bar(n, v * 100, WARM, value=P.idn(v, 3)) for n, v in items)
     html(f'<div style="display:flex;flex-direction:column;gap:14px"><div class="m6-grid" style="--cols:{len(tiles)}">{tiles_html}</div>'
-         f'<div class="m6-card" style="display:flex;flex-direction:column;gap:12px"><span class="m6-k">F1-score per kelas (data test)</span>{bars}</div>'
+         f'<div class="m6-card" style="display:flex;flex-direction:column;gap:12px"><span class="m6-k">{title}</span>{bars}</div>'
          '<span class="m6-k">Kurva training, confusion matrix, dan laporan lengkap ada di halaman Evaluasi.</span></div>')
 
 
 # ================================================================ navigasi (sidebar + menu atas HP)
 NAV = [("home", "Beranda", ":material/home:"), ("gambar", "Gambar", ":material/image:"), ("teks", "Teks", ":material/notes:"),
-       ("tabular", "Tabular", ":material/table_chart:"), ("coretan", "Tebak Coretan", ":material/draw:"),
+       ("tabular", "Tabular", ":material/table_chart:"), ("suara", "Tebak Suara", ":material/graphic_eq:"),
        ("evaluasi", "Evaluasi", ":material/bar_chart:")]
 
 
@@ -222,8 +225,8 @@ def intro():
             k += 1
         k += 1
         words.append(f'<span style="white-space:nowrap;display:inline-block">{letters}</span>')
-    ins = [("image", "foto tangan"), ("text", "ulasan produk"), ("table", "data orang"), ("pen", "coretan")]
-    outs = [("Gunting", "99,4%", OK), ("Negatif", "86,7%", BAD), ("&gt; $50K", "72%", WARM), ("Payung!", "91,4%", OK)]
+    ins = [("image", "foto tangan"), ("text", "ulasan produk"), ("table", "data orang"), ("wave", "suara sekitar")]
+    outs = [("Gunting", "99,4%", OK), ("Negatif", "86,7%", BAD), ("&gt; $50K", "72%", WARM), ("Sirene!", "96%", OK)]
     in_rows = "".join(f'<div class="irow" style="animation-delay:{1.1 + i * .15:.2f}s"><span class="ichip">{P.svg(ic)}<span>{t}</span></span>'
                       f'<span class="wire"><span class="wdot" style="animation-delay:{1.6 + i * .25:.2f}s"></span></span></div>' for i, (ic, t) in enumerate(ins))
     out_rows = "".join(f'<div class="irow" style="animation-delay:{3 + i * .2:.2f}s"><span class="wire"><span class="wdot" style="animation-delay:{2.8 + i * .2:.2f}s"></span></span>'
@@ -352,16 +355,18 @@ def showcase_items() -> list[dict]:
         f'<div class="o" style="width:290px;box-sizing:border-box;padding:20px 22px;border-radius:22px;background:#EEF2F7;color:#101418;{shadow};transform:rotate(-2deg);font-size:14px;text-align:left">{rows}'
         '<div style="margin-top:14px;display:flex;justify-content:space-between;align-items:baseline"><span style="color:#5A6169">Peluang &gt; $50K</span>'
         '<span style="font-family:\'Inter Tight\',sans-serif;font-size:34px;font-weight:300">72%</span></div></div>',
-        f'<div class="o" style="width:280px;height:240px;border-radius:22px;background:#fff;{shadow};transform:rotate(4deg);display:grid;place-items:center">'
-        f'<svg width="200" height="172" viewBox="0 0 220 190" aria-hidden="true"><path class="draw" d="{UMBRELLA_D}" fill="none" stroke="#101418" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/></svg></div>',
+        f'<div class="o" style="width:290px;box-sizing:border-box;padding:20px 22px;border-radius:22px;background:#F4F1EC;color:#101418;{shadow};transform:rotate(4deg);display:flex;flex-direction:column;gap:14px;text-align:left">'
+        '<span style="font-size:13px;color:#5A6169">Rekaman · 5 detik</span><div style="display:flex;align-items:center;gap:3px;height:70px">'
+        + "".join(f'<i class="wv" style="height:{12 + (k * 41) % 58}px;animation-delay:-{k * .09:.2f}s"></i>' for k in range(26)) +
+        '</div><span style="align-self:flex-start;border-radius:999px;padding:5px 12px;background:#7FD3A8;font-size:13px;font-weight:600">Sirene 96%</span></div>',
         f'<div class="o" style="width:260px;box-sizing:border-box;padding:18px;border-radius:22px;background:#1A1F24;border:1px solid rgba(255,255,255,0.14);{shadow};transform:rotate(-3deg);display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px">{cells}</div>',
     ]
-    acc = {t: P.idn(meta(t)["test_accuracy"] * 100) + "%" for t in ["image", "text", "tabular", "doodle"]}
-    total = P.idn(sum(n_test(t) for t in ["image", "text", "tabular", "doodle"]), 0)
+    acc = {t: P.idn(meta(t)["test_accuracy"] * 100) + "%" for t in ["image", "text", "tabular", "sound"]}
+    total = P.idn(sum(n_test(t) for t in ["image", "text", "tabular", "sound"]), 0)
     spec = [("gambar", "GAMBAR", "Gambar", "MobileNetV2", "Batu, gunting, kertas", f"Model Modul 5 · akurasi {acc['image']}", "m5", "#3A3220", "rgba(246,193,119,0.45)"),
             ("teks", "TEKS", "Teks", "RoBERTa", "Sentimen ulasan produk", f"Model Modul 5 · akurasi {acc['text']}", "m5", "#1F3329", "rgba(127,211,168,0.42)"),
             ("tabular", "TABULAR", "Tabular", "FT-Transformer", "Pendapatan di atas $50K?", f"Model Modul 5 · akurasi {acc['tabular']}", "m5", "#1E2A3D", "rgba(138,180,248,0.42)"),
-            ("coretan", "CORETAN", "Tebak Coretan", "CNN 3 blok", "Tebak 10 kelas coretan", f"Model tambahan · akurasi {acc['doodle']}", "extra", "#2B2238", "rgba(180,167,245,0.45)"),
+            ("suara", "SUARA", "Tebak Suara", "YAMNet + classifier", "50 suara lingkungan", f"Model tambahan · akurasi {acc['sound']}", "extra", "#2B2238", "rgba(180,167,245,0.45)"),
             ("evaluasi", "EVALUASI", "Evaluasi", "Evaluasi", "Bandingkan semua model", f"Analisis · {total} data test", "eval", "#33221F", "rgba(242,139,130,0.4)")]
     return [dict(key=k, ghost=g, label=l, name=n, sub=sb, note=no, cat=c, bg=bg, glow=gl, obj=o, deco=d)
             for (k, g, l, n, sb, no, c, bg, gl), o, d in zip(spec, objs, showcase_backgrounds())]
@@ -388,19 +393,26 @@ def showcase_backgrounds() -> list[str]:
     nums = "".join(f'<span class="num" style="left:{rnd.randint(4, 92)}%;top:{rnd.randint(8, 60)}%;animation-delay:-{rnd.uniform(0, 8):.1f}s">{v}</span>'
                    for v in ["38", "13 th", "50 j", "$50K", "72%", "0,83", "Menikah", "40 j", "≤50K"])
     tabular = f'<div class="eq">{bars}</div>{nums}'
-    # Coretan: coretan yang menggambar dirinya sendiri
-    paths = ["M60 220 q 40 -120 120 -40 t 120 20", "M820 140 c 40 -60 120 -60 140 0 s 60 80 0 110",
-             "M540 520 a 70 70 0 1 0 140 0 a 70 70 0 1 0 -140 0 M610 520 v -40 M610 520 h 30",
-             "M180 560 l 80 -90 l 80 90 z m 20 0 v 60 h 120 v -60", "M900 470 q 60 -80 120 0 l -60 0 v 90 q 0 16 -16 16",
-             "M300 120 c 30 -40 90 -40 120 0 c -30 40 -90 40 -120 0 m 120 0 l 30 -20 l 0 40 z", UMBRELLA_D.replace("M20 90", "M720 300", 1)]
-    coretan = ('<div class="dots" style="background-size:22px 22px"></div><svg class="dsvg" viewBox="0 0 1100 700" preserveAspectRatio="xMidYMid slice">'
-               + "".join(f'<path class="dp" d="{d}" style="animation-delay:-{k * 1.3:.1f}s"/>' for k, d in enumerate(paths)) + "</svg>")
+    # Suara: gelombang suara memancar + label suara yang muncul
+    rings = "".join(f'<span class="ring" style="animation-delay:-{k * 1.1:.1f}s"></span>' for k in range(6))
+    tags = "".join(f'<span class="stag" style="left:{x}%;top:{y}%;animation-delay:-{d}s">{t}</span>'
+                   for t, x, y, d in [("Anjing", 8, 18, 0), ("Hujan", 74, 12, 2.5), ("Sirene", 82, 58, 5), ("Bayi menangis", 6, 66, 1.5),
+                                      ("Ketukan pintu", 58, 78, 4), ("Ayam jago", 30, 8, 6.5), ("Lonceng", 40, 84, 3)])
+    wave = ('<svg class="dsvg" viewBox="0 0 1100 700" preserveAspectRatio="none"><path class="sw" d="M0 350 Q 69 250 137 350 T 275 350 T 412 350 T 550 350 T 687 350 T 825 350 T 962 350 T 1100 350"/>'
+            '<path class="sw s2" d="M0 350 Q 69 430 137 350 T 275 350 T 412 350 T 550 350 T 687 350 T 825 350 T 962 350 T 1100 350"/></svg>')
+    suara = ('<style>.ring{position:absolute;left:50%;top:50%;width:160px;height:160px;margin:-80px 0 0 -80px;border-radius:50%;border:2px solid rgba(180,167,245,.5);'
+             'opacity:0;animation:ringp 6.6s ease-out infinite}@keyframes ringp{0%{transform:scale(.3);opacity:.9}100%{transform:scale(5.5);opacity:0}}'
+             '.stag{position:absolute;padding:6px 12px;border-radius:999px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.05);color:#D8D2F7;font-size:13px;'
+             'opacity:0;animation:stag 8s ease-in-out infinite}@keyframes stag{0%,100%{opacity:0;transform:translateY(10px)}20%,60%{opacity:.85;transform:none}}'
+             '.sw{fill:none;stroke:rgba(180,167,245,.35);stroke-width:2;stroke-dasharray:14 10;animation:swm 3s linear infinite}.s2{stroke:rgba(246,193,119,.3);animation-duration:4.5s}'
+             '@keyframes swm{to{stroke-dashoffset:-240}}@media (prefers-reduced-motion:reduce){.ring,.stag,.sw{animation:none}.stag{opacity:.6}}</style>'
+             f'{wave}{rings}{tags}')
     # Evaluasi: kotak heatmap berdenyut + garis kurva training
     tiles = "".join(f'<i style="animation-delay:-{(k * .61) % 4:.2f}s"></i>' for k in range(12 * 7))
     evaluasi = (f'<div class="hm">{tiles}</div><svg class="dsvg" viewBox="0 0 1100 700" preserveAspectRatio="none">'
                 '<path class="curve" d="M0 600 C 150 380 300 300 450 250 S 750 190 1100 170"/>'
                 '<path class="curve c2" d="M0 640 C 150 460 300 380 450 330 S 750 280 1100 260"/></svg>')
-    return [gambar, teks, tabular, coretan, evaluasi]
+    return [gambar, teks, tabular, suara, evaluasi]
 
 
 def page_home():
@@ -410,18 +422,18 @@ def page_home():
         st.session_state.etalase_t = picked["t"]
         st.switch_page(PAGES[picked["open"]])
     html(P.hero("Tentang dashboard ini", "Empat model, satu dashboard",
-                "Model dari Modul 5 (gambar, teks, tabular) ditambah satu model baru: tebak coretan. Pilih model di etalase atas, "
+                "Model dari Modul 5 (gambar, teks, tabular) ditambah satu model baru: tebak suara lingkungan. Pilih model di etalase atas, "
                 "atau coba model teks langsung di bawah."))
-    total = sum(n_test(t) for t in ["image", "text", "tabular", "doodle"])
+    total = sum(n_test(t) for t in ["image", "text", "tabular", "sound"])
     stats = [("4", "model siap dicoba"), (P.idn(total, 0), "data test dinilai"),
-             (P.count(meta("doodle")["test_accuracy"] * 100), "akurasi model tambahan"), ("2", "cara deploy: Streamlit dan Flask")]
+             (P.count(meta("sound")["test_accuracy"] * 100), "akurasi model tambahan"), ("2", "cara deploy: Streamlit dan Flask")]
     html('<div style="display:flex;flex-wrap:wrap;gap:14px 0">' + "".join(
         f'<div style="display:flex;flex-direction:column;gap:4px;padding:4px 20px;border-left:1px solid rgba(255,255,255,0.12)">'
         f'<span class="m6-big" style="font-size:34px">{v}</span><span class="m6-k">{l}</span></div>' for v, l in stats) + "</div>")
     quick_try()
 
     with st.container(key="pipe"):
-        steps = [("Latih di Colab", "Model Modul 5 dilatih ulang, ditambah CNN coretan.", P.idn(sum(n_test(t) for t in ['image', 'text', 'tabular', 'doodle']), 0), "data test dinilai"),
+        steps = [("Latih di Colab", "Model Modul 5 dilatih ulang, ditambah model suara.", P.idn(sum(n_test(t) for t in ['image', 'text', 'tabular', 'sound']), 0), "data test dinilai"),
                  ("Simpan model", "Disimpan ke format yang ringan dimuat.", "4", "file model disimpan"),
                  ("Muat sekali", "Model dimuat satu kali lalu disimpan di cache.", "4", "model di cache"),
                  ("Prediksi langsung", "Input diproses persis seperti saat pelatihan.", "4", "halaman prediksi")]
@@ -436,7 +448,8 @@ def page_home():
 <div style="position:relative"><div class="m6-hide-sm" aria-hidden="true" style="position:absolute;left:12.5%;right:12.5%;top:29px;height:2px;background:rgba(246,193,119,.22)">{packets}</div>
 <div class="m6-grid" style="--cols:4;--cols-sm:2;position:relative;gap:10px">{stations}</div></div>''')
         codes = [("model.fit(train_ds, validation_data=val_ds,\n          epochs=EPOCHS, callbacks=[early_stop])",
-                  "Akurasi test: 100% (gambar), 89,0% (teks), 83,2% (tabular), 97,9% (coretan)."),
+                  "Akurasi test: " + ", ".join(f"{P.idn(meta(t)['test_accuracy'] * 100)}% ({n})" for t, n in
+                                               [("image", "gambar"), ("text", "teks"), ("tabular", "tabular"), ("sound", "suara")]) + "."),
                  ('model.save("mobilenetv2_rps.keras")\nquantize_dynamic("roberta.onnx", "roberta_sentiment_int8.onnx",\n                 weight_type=QuantType.QInt8)',
                   "RoBERTa diubah ke ONNX int8 supaya muat dan cepat di Streamlit Community Cloud."),
                  ('@st.cache_resource\ndef warm(name):\n    return {"image": inf.image_model, "text": inf.text_session, ...}[name]()',
@@ -455,8 +468,8 @@ def page_home():
 <span class="m6-chip m6-live"><span class="m6-dot"></span>halaman ini</span></span><span class="m6-k" style="line-height:1.5">Keempat model dalam satu dashboard,
 di-deploy di Streamlit Community Cloud.</span></div>
 <div class="m6-card" style="display:flex;flex-direction:column;gap:8px"><span style="display:flex;align-items:center;gap:8px"><b>Flask</b>
-<span class="m6-chip m6-live"><span class="m6-dot"></span>localhost:5000</span></span><span class="m6-k" style="line-height:1.5">Model tambahan (tebak coretan)
-sebagai web Flask dengan endpoint <code style="color:#F6C177">POST /predict</code>. Jalankan: <code style="color:#F6C177">pdm run python flask_app/app.py</code></span></div>
+<span class="m6-chip m6-live"><span class="m6-dot"></span>localhost:5001</span></span><span class="m6-k" style="line-height:1.5">Model tambahan (tebak suara)
+sebagai web Flask dengan endpoint <code style="color:#F6C177">POST /predict</code>. Jalankan: <code style="color:#F6C177">PORT=5001 pdm run python flask_app/app.py</code></span></div>
 </div></div>''')
 
 
@@ -747,104 +760,127 @@ def page_tabular():
     id_card(card, "tabular", "FT-Transformer", "Klasifikasi tabular · Task 3", ["tabular", "transformer", "dilatih dari nol"], m["test_accuracy"])
 
 
-# ================================================================ extra: coretan
-def page_doodle():
-    chrome("coretan", "doodle")
-    m = meta("doodle")
-    mlp_meta = inf.load_json("doodle", "baseline_mlp_meta.json")
-    mlp_acc = mlp_meta["test_accuracy"] if mlp_meta else m["baseline_mlp_accuracy"]
-    if "challenge" not in st.session_state:
-        st.session_state.challenge = random.choice(m["labels_id"])
-        st.session_state.score = []
-    ch = st.session_state.challenge
-    html(P.hero("Model tambahan / Quick, Draw!", f"Gambar {ch.lower()}",
-                "Tantangan acak dari 10 kelas. Model menebak setiap kamu selesai menarik satu garis.", rec=True))
+# ================================================================ extra: suara lingkungan
+SOUND_SAMPLES = sorted((inf.MODEL_DIR / "sound" / "samples").glob("*.wav"))
+
+
+def sound_label(path) -> str:
+    m = meta("sound")
+    return m["labels_id"][m["classes"].index(path.stem)]
+
+
+@st.cache_data(show_spinner=False)
+def sound_from_bytes(data: bytes) -> np.ndarray:
+    return inf.load_audio(data)
+
+
+def page_sound():
+    chrome("suara", "sound")
+    m = meta("sound")
+    cnn_acc = m["cnn"]["accuracy"]
+    html(P.hero("Model tambahan / ESC-50", "Suara apa ini?",
+                "Dengarkan contoh, rekam lewat mikrofon, atau unggah file suara. Model mengenali 50 jenis suara lingkungan, "
+                "dari gonggongan anjing sampai sirene.", rec=True))
     card = st.empty()
     t_try, t_how, t_perf = st.tabs(["Coba", "Cara kerja", "Performa"])
     with t_try:
-        a, b, c = st.columns([1.3, 1, 1], vertical_alignment="center")
-        a.html(f'<span class="m6-chip" style="border:1px solid rgba(246,193,119,0.5);color:#F6C177;font-size:14px;padding:7px 14px">Tantangan: {ch}</span>')
-        sc = st.session_state.score
-        if b.button("Ganti tantangan", width="stretch"):
-            st.session_state.score = (sc + [bool(st.session_state.get("hit"))])[-8:]
-            st.session_state.challenge = random.choice([x for x in m["labels_id"] if x != ch])
-            st.session_state.hit = False
-            st.rerun()
-        segs = "".join(f'<span style="flex:1;height:6px;border-radius:99px;background:{OK if s else BAD}"></span>' for s in sc) or \
-            '<span class="m6-k">belum ada tantangan selesai</span>'
-        c.html(f'<div style="display:flex;flex-direction:column;gap:6px"><span class="m6-k">Skor sesi ini: {sum(sc)} dari {len(sc)} berhasil</span>'
-               f'<div style="display:flex;gap:4px">{segs}</div></div>')
-        left, right = st.columns([1, 1], gap="large")
-        with left:
-            value = _doodle(key="doodle", default=None)
-        arr = None
-        with right:
-            probs = {}
-            if value:
-                warm("doodle")
-                probs, arr = timed("doodle", inf.predict_doodle, inf.image_from_data_url(value["png"]))
-            if not probs:
-                html('<div class="m6-card" style="min-height:300px;display:grid;place-items:center;text-align:center">'
-                     '<span class="m6-k">Mulai menggambar di kanvas.<br>Tebakan muncul di sini setiap garis selesai.</span></div>')
-            else:
-                top = sorted(probs.items(), key=lambda kv: -kv[1])
-                hit = top[0][0] == ch
-                st.session_state.hit = hit
-                col = OK if hit else WARM
-                label = top[0][0] + ("!" if hit else "?")
-                bars = "".join(P.bar(n, v * 100, OK if (n == ch) else SOFT, bold=i == 0) for i, (n, v) in enumerate(top[:3]))
-                html(f'''<div class="m6-card" style="display:flex;flex-direction:column;gap:16px;min-height:300px"><span class="m6-k">Tebakan langsung</span>
-<div style="font-family:Recursive,'Inter Tight',sans-serif;font-size:44px;line-height:1;color:{col}">{P.scramble(label)}</div>{bars}
-<span class="m6-k">{"Tantangan berhasil! Tekan Ganti tantangan untuk lanjut." if hit else "Belum cocok dengan tantangan, coba tambah detail."}</span></div>''')
-        if arr is not None:
-            mlp_probs = inf.predict_doodle_mlp(arr)
-            if mlp_probs:
-                def side(title, acc, pr, good):
-                    t2 = sorted(pr.items(), key=lambda kv: -kv[1])[:2]
-                    border = "rgba(127,211,168,0.4)" if good else "rgba(255,255,255,0.12)"
-                    return (f'<div style="display:flex;flex-direction:column;gap:10px;padding:16px;border-radius:16px;border:1px solid {border}">'
-                            f'<div style="display:flex;justify-content:space-between"><b>{title}</b><span class="m6-k">akurasi test {P.idn(acc * 100)}%</span></div>'
-                            + "".join(P.bar(n, v * 100, OK if i == 0 and good else (SOFT if i == 0 else BAD), bold=i == 0) for i, (n, v) in enumerate(t2)) + "</div>")
-                cnn_top, mlp_top = max(probs, key=probs.get), max(mlp_probs, key=mlp_probs.get)
-                html(f'''<div class="m6-card" style="display:flex;flex-direction:column;gap:14px"><span style="font-family:'Inter Tight',sans-serif;font-size:20px">
-Coretan yang sama, dua model</span><div class="m6-grid" style="--cols:2">{side("CNN 3 blok", m["test_accuracy"], probs, True)}
-{side("Baseline MLP", mlp_acc, mlp_probs, mlp_top == cnn_top)}</div><span class="m6-k" style="line-height:1.5">MLP melihat piksel satu per satu tanpa
-memahami bentuk, sedangkan CNN mengenali lengkungan dan garis. Itu sebabnya akurasi CNN lebih tinggi.</span></div>''')
-            with st.expander("Apa yang dilihat model? (28×28 piksel)"):
-                st.image(Image.fromarray((arr * 255).astype("uint8")).resize((168, 168), Image.NEAREST))
-                st.caption("Coretanmu dipotong, dibuat persegi, diperkecil ke 28×28, dan warnanya dibalik agar sama dengan format Quick, Draw!.")
+        src = st.segmented_control("Sumber suara", ["Contoh", "Rekam", "Unggah"], default="Contoh", label_visibility="collapsed")
+        wave, truth = None, None
+        if src == "Rekam":
+            rec = st.audio_input("Rekam suara di sekitarmu (sekitar 5 detik)")
+            if rec:
+                wave = sound_from_bytes(rec.getvalue())
+        elif src == "Unggah":
+            f = st.file_uploader("Unggah file suara", type=["wav", "mp3", "ogg", "flac"])
+            if f:
+                wave = sound_from_bytes(f.getvalue())
+        else:
+            order = ["dog", "rooster", "cat", "rain", "thunderstorm", "crying_baby", "coughing", "siren", "church_bells",
+                     "clock_alarm", "car_horn", "door_wood_knock"]
+            paths = sorted(SOUND_SAMPLES, key=lambda p: order.index(p.stem) if p.stem in order else 99)
+            names = [sound_label(p) for p in paths]
+            pick = st.pills("Contoh suara dari data test", names, default=names[0], key="sound_pick") or names[0]
+            path = paths[names.index(pick)]
+            wave, truth = sound_from_bytes(path.read_bytes()), pick
+        if wave is None:
+            st.info("Pilih contoh, rekam, atau unggah suara untuk ditebak.")
+        elif float(np.abs(wave).max()) < 1e-4:
+            st.warning("Suaranya hening. Coba rekam lebih dekat ke sumber suara.")
+        else:
+            warm("sound")
+            probs, spec = timed("sound", inf.predict_sound, wave)
+            top = sorted(probs.items(), key=lambda kv: -kv[1])
+            name = top[0][0]
+            left, right = st.columns([1.1, 1], gap="large")
+            with left:
+                st.audio(inf.wav_bytes(wave), format="audio/wav")
+                fig = go.Figure(go.Heatmap(z=spec.T, colorscale=[[0, "#0B0E11"], [0.55, "#7A4E2A"], [1, "#F6C177"]], showscale=False,
+                                           hovertemplate="frame %{x} · mel %{y}<extra></extra>"))
+                fig.update_xaxes(title="waktu (frame 10 ms)", showgrid=False)
+                fig.update_yaxes(title="frekuensi (mel)", showgrid=False)
+                chart_layout(fig, 250, title=f"Log-mel spectrogram · {len(wave) / inf.SR:.1f} detik", margin=dict(l=8, r=8, t=36, b=8))
+            with right:
+                verdict = ""
+                if truth:
+                    good = name == truth
+                    c = OK if good else BAD
+                    verdict = (f'<span class="m6-chip" style="align-self:flex-start;background:{c}22;color:{c};font-weight:600">'
+                               f'{"Benar" if good else "Salah"}, label asli {truth}</span>')
+                bars = "".join(P.bar(n, v * 100, OK if i == 0 else SOFT, bold=i == 0) for i, (n, v) in enumerate(top[:5]))
+                html(f'''<div class="m6-card m6-res" style="position:relative;display:flex;flex-direction:column;gap:16px;min-height:380px">
+<div class="m6-skel" aria-hidden="true"><span class="m6-orb"></span>Model sedang mendengarkan…</div>
+<span class="m6-k">Tebakan model · kelompok {P.esc(inf.sound_group(name))}</span>
+<div style="font-family:'Inter Tight',sans-serif;font-size:46px;line-height:1">{P.scramble(name)}</div>{verdict}{bars}</div>''')
+            cnn_probs = inf.predict_sound_cnn(wave)
+
+            def side(title, acc, pr, good):
+                t2 = sorted(pr.items(), key=lambda kv: -kv[1])[:3]
+                border = "rgba(127,211,168,0.4)" if good else "rgba(255,255,255,0.12)"
+                return (f'<div style="display:flex;flex-direction:column;gap:10px;padding:16px;border-radius:16px;border:1px solid {border}">'
+                        f'<div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><b>{title}</b><span class="m6-k">akurasi test {P.idn(acc * 100)}%</span></div>'
+                        + "".join(P.bar(n, v * 100, OK if i == 0 and good else (SOFT if i == 0 else BAD), bold=i == 0) for i, (n, v) in enumerate(t2)) + "</div>")
+            cnn_top = max(cnn_probs, key=cnn_probs.get)
+            html(f'''<div class="m6-card" style="display:flex;flex-direction:column;gap:14px"><span style="font-family:'Inter Tight',sans-serif;font-size:20px">
+Suara yang sama, dua model</span><div class="m6-grid" style="--cols:2">{side("YAMNet + classifier", m["test_accuracy"], probs, True)}
+{side("CNN dari nol", cnn_acc, cnn_probs, cnn_top == name)}</div><span class="m6-k" style="line-height:1.5">YAMNet sudah belajar dari ±2 juta klip
+AudioSet sebelum dilatih ulang dengan ESC-50, sedangkan CNN hanya belajar dari 1.200 rekaman train. Itu sebabnya YAMNet jauh lebih akurat.</span></div>''')
         html('''<div class="m6-card" style="display:flex;gap:20px;flex-wrap:wrap;align-items:center">
 <div style="flex:1 1 280px;display:flex;flex-direction:column;gap:10px"><span style="display:flex;align-items:center;gap:8px">
 <span style="font-family:'Inter Tight',sans-serif;font-size:20px">Versi Flask</span><span class="m6-chip m6-live"><span class="m6-dot"></span>deploy kedua</span></span>
-<span style="color:#C3C9CF;line-height:1.55;font-size:14px">Model coretan yang sama juga berjalan sebagai web Flask terpisah. Kanvas dikirim ke endpoint
+<span style="color:#C3C9CF;line-height:1.55;font-size:14px">Model suara yang sama juga berjalan sebagai web Flask terpisah. Rekaman atau file dikirim ke
 <code style="color:#F6C177">POST /predict</code>, hasilnya kembali dalam format JSON.</span>
-<pre class="m6-code"><code>pdm run python flask_app/app.py
-# buka http://localhost:5000</code></pre></div>
+<pre class="m6-code"><code>PORT=5001 pdm run python flask_app/app.py
+# buka http://localhost:5001</code></pre></div>
 <div style="flex:1 1 260px;border-radius:14px;overflow:hidden;border:1px solid rgba(255,255,255,0.14);background:#0B0E11">
 <div style="display:flex;align-items:center;gap:6px;padding:8px 10px;border-bottom:1px solid rgba(255,255,255,0.08)">
 <span style="width:8px;height:8px;border-radius:50%;background:#F28B82"></span><span style="width:8px;height:8px;border-radius:50%;background:#F6C177"></span>
 <span style="width:8px;height:8px;border-radius:50%;background:#7FD3A8"></span><span style="margin-left:8px;font-size:11px;color:#9AA3AD;border-radius:6px;padding:2px 8px;
-background:rgba(255,255,255,0.05)">localhost:5000/predict</span></div><div style="display:flex;gap:10px;padding:12px;align-items:center">
-<div style="flex:0 0 90px;height:90px;border-radius:8px;background:#fff;display:grid;place-items:center">''' + umbrella(70, 60, 10) + '''</div><div style="flex:1;display:flex;flex-direction:column;gap:6px;font-size:12px">
-<span style="color:#9AA3AD">respons JSON</span><code style="color:#7FD3A8;font-size:12px;line-height:1.5">{"top": "Payung",<br>&nbsp;"probs": {...},<br>&nbsp;"bitmap": [...]}</code></div></div></div></div>''')
+background:rgba(255,255,255,0.05)">localhost:5001/predict</span></div><div style="display:flex;gap:10px;padding:12px;align-items:center">
+<div style="flex:0 0 90px;height:90px;border-radius:8px;background:#151A1F;display:flex;align-items:center;justify-content:center;gap:3px">'''
+             + "".join(f'<i class="m6-eqbar" style="height:{18 + (k * 29) % 56}px;animation-delay:-{k * .13:.2f}s"></i>' for k in range(9)) + '''</div>
+<div style="flex:1;display:flex;flex-direction:column;gap:6px;font-size:12px"><span style="color:#9AA3AD">respons JSON</span>
+<code style="color:#7FD3A8;font-size:12px;line-height:1.5">{"top": [{"label": "Sirene", ...}],<br>&nbsp;"cnn": [...], "ms": 41.2}</code></div></div></div></div>''')
     with t_how:
-        how_it_works([("Coretan", "Dipotong, ditengahkan, diperkecil jadi 28×28"),
-                      ("CNN", "3 blok konvolusi mengenali bentuk garis dan lengkungan"),
-                      ("10 kelas", ", ".join(m["labels_id"][:4]) + ", … " + m["labels_id"][-1])])
+        how_it_works([("Suara", "Diubah ke 16 kHz mono, lalu dipotong per 0,96 detik"),
+                      ("YAMNet", "Model AudioSet mengubah tiap potongan jadi 1.024 angka ciri suara"),
+                      ("Classifier", "Rata-rata ciri masuk Dense 256 → 50 kelas ESC-50")])
+        html('''<div class="m6-card" style="display:flex;flex-direction:column;gap:8px"><span class="m6-k">Kenapa dua model?</span>
+<span style="line-height:1.6;color:#C3C9CF">CNN dari nol melihat log-mel spectrogram 5 detik (498 × 64) sebagai gambar dan hanya belajar dari 1.200 rekaman.
+YAMNet sudah dilatih pada ±2 juta klip YouTube (AudioSet), jadi cukup ditambah classifier kecil. Keduanya diuji pada fold 5 ESC-50 yang sama.</span></div>''')
     with t_perf:
-        performance("doodle", [("Akurasi test CNN", P.idn(m["test_accuracy"] * 100) + "%"), ("Baseline MLP", P.idn(mlp_acc * 100) + "%"),
-                               ("Data test", f"{P.idn(n_test('doodle'), 0)} coretan")], top=10)
-    id_card(card, "doodle", "CNN 3 blok", "Model tambahan · dataset baru", ["model tambahan", "Quick, Draw!", "juga di Flask"],
-            m["test_accuracy"], f"+{P.idn((m['test_accuracy'] - mlp_acc) * 100)} poin vs baseline MLP")
+        performance("sound", [("Akurasi YAMNet", P.idn(m["test_accuracy"] * 100) + "%"), ("CNN dari nol", P.idn(cnn_acc * 100) + "%"),
+                              ("Top-3 YAMNet", P.idn(m["yamnet"]["top3_accuracy"] * 100) + "%"), ("Data test", f"{n_test('sound')} rekaman")], top=16)
+    id_card(card, "sound", "YAMNet + classifier", "Model tambahan · dataset baru (suara)", ["model tambahan", "ESC-50", "transfer learning AudioSet", "juga di Flask"],
+            m["test_accuracy"], f"+{P.idn((m['test_accuracy'] - cnn_acc) * 100)} poin vs CNN dari nol")
 
 
 # ================================================================ evaluasi
 def page_eval():
     chrome("evaluasi", "eval")
     html(P.hero("Evaluasi", "Seberapa bagus tiap model, dan di mana salahnya?",
-                "Perbandingan semua model, peta data coretan, lalu detail tiap model: kurva training, confusion matrix, dan kesalahan yang paling sering."))
+                "Perbandingan semua model, peta data suara, lalu detail tiap model: kurva training, confusion matrix, dan kesalahan yang paling sering."))
     rows = []
-    for key, name in [("image", "Gambar / MobileNetV2"), ("text", "Teks / RoBERTa"), ("tabular", "Tabular / FT-Transformer"), ("doodle", "Coretan / CNN")]:
+    for key, name in [("image", "Gambar / MobileNetV2"), ("text", "Teks / RoBERTa"), ("tabular", "Tabular / FT-Transformer"), ("sound", "Suara / YAMNet")]:
         mm = meta(key)
         rows.append({"Model": name, "Akurasi": mm["test_accuracy"], "Macro F1": mm["report"]["macro avg"]["f1-score"]})
     df = pd.DataFrame(rows)
@@ -855,43 +891,42 @@ def page_eval():
                          text=[P.idn(v * 100) for v in df["Macro F1"]], textposition="outside"))
     chart_layout(fig, 300, barmode="group", yaxis=dict(range=[0, 112], title="%"), legend=dict(orientation="h", y=1.15))
 
-    emb = inf.load_json("doodle", "embedding_2d.json")
+    emb = inf.load_json("sound", "embedding_2d.json")
     if emb:
         html('''<div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap;margin-top:6px">
-<span style="font-family:'Inter Tight',sans-serif;font-size:20px">Peta data coretan</span><span class="m6-k">''' + P.esc(emb["method"]) +
-             ''' · 150 coretan test per kelas</span></div>''')
-        palette = ["#F28B82", "#F6C177", "#8AB4F8", "#B4A7F5", "#7FD3A8", "#E9A7C9", "#5FC4C9", "#D9C38A", "#9CCB7A", "#C3C9CF"]
+<span style="font-family:'Inter Tight',sans-serif;font-size:20px">Peta data suara</span><span class="m6-k">''' + P.esc(emb["method"]) +
+             ''' · 400 rekaman test (fold 5)</span></div>''')
+        palette = ["#F6C177", "#8AB4F8", "#F28B82", "#7FD3A8", "#B4A7F5"]
         x, y, lab, pred = map(np.array, (emb["x"], emb["y"], emb["label"], emb["pred"]))
-        names = emb["labels_id"]
+        names, groups = emb["labels_id"], emb["groups"]
+        grp = lab // 10
         fig = go.Figure()
-        for k, n in enumerate(names):
-            s = lab == k
-            fig.add_trace(go.Scattergl(x=x[s], y=y[s], mode="markers", name=n,
-                                       marker=dict(size=6, color=palette[k], opacity=0.85, line=dict(width=0)),
-                                       customdata=np.array([names[p] for p in pred[s]]),
-                                       hovertemplate=f"asli: {n}<br>tebakan CNN: %{{customdata}}<extra></extra>"))
+        for g, gname in enumerate(groups):
+            s_ = grp == g
+            fig.add_trace(go.Scattergl(x=x[s_], y=y[s_], mode="markers", name=gname,
+                                       marker=dict(size=7, color=palette[g], opacity=0.85, line=dict(width=0)),
+                                       customdata=np.array([[names[a], names[b]] for a, b in zip(lab[s_], pred[s_])]),
+                                       hovertemplate="asli: %{customdata[0]}<br>tebakan: %{customdata[1]}<extra></extra>"))
         wrong = lab != pred
         fig.add_trace(go.Scattergl(x=x[wrong], y=y[wrong], mode="markers", name="salah tebak",
-                                   marker=dict(size=11, color="rgba(0,0,0,0)", line=dict(width=1.5, color="#FFFFFF")), hoverinfo="skip"))
+                                   marker=dict(size=12, color="rgba(0,0,0,0)", line=dict(width=1.5, color="#FFFFFF")), hoverinfo="skip"))
         fig.update_xaxes(visible=False)
         fig.update_yaxes(visible=False)
         chart_layout(fig, 460, legend=dict(orientation="h", y=-0.05), margin=dict(l=0, r=0, t=10, b=10))
-        st.caption("Tiap titik satu coretan dari data test. Kelas yang sering tertukar letaknya berdekatan. "
-                   "Lingkaran putih = coretan yang salah ditebak CNN. Arahkan kursor untuk melihat label asli dan tebakannya.")
+        st.caption("Tiap titik satu rekaman dari data test, warnanya menunjukkan kelompok suara. Rekaman yang mirip menurut YAMNet letaknya berdekatan. "
+                   "Lingkaran putih = rekaman yang salah ditebak. Arahkan kursor untuk melihat label asli dan tebakannya.")
 
-    choice = st.pills("Lihat detail model", ["Gambar", "Teks", "Tabular", "Tebak Coretan"], default="Tebak Coretan")
-    key = {"Gambar": "image", "Teks": "text", "Tabular": "tabular", "Tebak Coretan": "doodle"}[choice or "Tebak Coretan"]
+    choice = st.pills("Lihat detail model", ["Gambar", "Teks", "Tabular", "Tebak Suara"], default="Tebak Suara")
+    key = {"Gambar": "image", "Teks": "text", "Tabular": "tabular", "Tebak Suara": "sound"}[choice or "Tebak Suara"]
     mm = meta(key)
     labels = {"image": [IMG_NAMES[c] for c in mm.get("class_names", [])], "text": [SENT_NAMES[l] for l in mm.get("labels", [])],
-              "tabular": ["≤ $50K", "> $50K"], "doodle": mm.get("labels_id", [])}[key]
+              "tabular": ["≤ $50K", "> $50K"], "sound": mm.get("labels_id", [])}[key]
     tiles = [("Akurasi test", P.idn(mm["test_accuracy"] * 100) + "%", None),
              ("Macro F1", P.idn(mm["report"]["macro avg"]["f1-score"], 3), None),
              ("Data test", P.idn(n_test(key), 0), None)]
-    if key == "doodle":
-        mlp_meta = inf.load_json("doodle", "baseline_mlp_meta.json")
-        mlp_acc = mlp_meta["test_accuracy"] if mlp_meta else mm["baseline_mlp_accuracy"]
-        tiles[0] = ("Akurasi test", tiles[0][1], f"+{P.idn((mm['test_accuracy'] - mlp_acc) * 100)} poin vs MLP")
-        tiles[2] = ("Baseline MLP", P.idn(mlp_acc * 100) + "%", None)
+    if key == "sound":
+        tiles[0] = ("Akurasi test", tiles[0][1], f"+{P.idn((mm['test_accuracy'] - mm['cnn']['accuracy']) * 100)} poin vs CNN dari nol")
+        tiles[2] = ("CNN dari nol", P.idn(mm["cnn"]["accuracy"] * 100) + "%", None)
     if key == "text":
         tiles[0] = ("Akurasi test", tiles[0][1], f"+{P.idn((mm['test_accuracy'] - mm['accuracy_before_finetune']) * 100)} poin vs sebelum fine-tune")
     html('<div class="m6-grid" style="--cols:3">' + "".join(
@@ -902,13 +937,17 @@ def page_eval():
     cm = np.array(mm["confusion_matrix"])
     c1, c2 = st.columns([1.4, 1], gap="large")
     with c1:
-        fig = go.Figure(go.Heatmap(z=np.log1p(cm), x=labels, y=labels, showscale=False, text=cm, texttemplate="%{text}",
+        big = len(cm) > 12
+        fig = go.Figure(go.Heatmap(z=np.log1p(cm), x=labels, y=labels, showscale=False, text=cm, texttemplate="" if big else "%{text}",
                                    colorscale=[[0, "rgba(246,193,119,0.03)"], [0.5, "rgba(246,193,119,0.35)"], [1, "#F6C177"]],
                                    textfont=dict(size=11), hovertemplate="asli %{y} → tebakan %{x}: %{text}<extra></extra>"))
-        chart_layout(fig, 420, title="Confusion matrix (baris = label asli)", yaxis=dict(autorange="reversed"))
+        if big:
+            fig.update_xaxes(tickfont=dict(size=8), tickangle=-90)
+            fig.update_yaxes(tickfont=dict(size=8))
+        chart_layout(fig, 640 if big else 420, title="Confusion matrix (baris = label asli)", yaxis=dict(autorange="reversed"))
     with c2:
         pairs = sorted(((labels[i], labels[j], int(cm[i, j])) for i in range(len(cm)) for j in range(len(cm)) if i != j and cm[i, j] > 0),
-                       key=lambda t: -t[2])[:4]
+                       key=lambda t: -t[2])[:6 if big else 4]
         items = "".join(f'<div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid rgba(255,255,255,0.08);padding-bottom:10px">'
                         f'<span>{a} <span style="color:#9AA3AD">ditebak</span> {b}</span><span style="color:#F6C177;font-variant-numeric:tabular-nums">{n}×</span></div>'
                         for a, b, n in pairs) or '<span class="m6-k">Tidak ada salah tebak di data test.</span>'
@@ -927,8 +966,7 @@ def page_eval():
         chart_layout(fig, 380, title="Kolom paling berpengaruh (permutation importance)")
 
 
-# ================================================================ kanvas & navigasi
-_doodle = components.declare_component("doodle_canvas", path=str(inf.MODEL_DIR.parent / "components" / "doodle_canvas"))
+# ================================================================ komponen & navigasi
 _etalase = components.declare_component("etalase", path=str(inf.MODEL_DIR.parent / "components" / "etalase"))
 _hotkeys = components.declare_component("hotkeys", path=str(inf.MODEL_DIR.parent / "components" / "hotkeys"))
 
@@ -937,7 +975,7 @@ PAGES = {
     "gambar": st.Page(page_image, title="Gambar", url_path="gambar"),
     "teks": st.Page(page_text, title="Teks", url_path="teks"),
     "tabular": st.Page(page_tabular, title="Tabular", url_path="tabular"),
-    "coretan": st.Page(page_doodle, title="Tebak Coretan", url_path="coretan"),
+    "suara": st.Page(page_sound, title="Tebak Suara", url_path="suara"),
     "evaluasi": st.Page(page_eval, title="Evaluasi", url_path="evaluasi"),
 }
 nav = st.navigation(list(PAGES.values()), position="hidden")

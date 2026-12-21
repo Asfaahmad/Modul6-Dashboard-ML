@@ -1,50 +1,83 @@
-const c = document.getElementById("c"), ctx = c.getContext("2d");
-let strokes = [], current = null, timer = null;
-const $ = id => document.getElementById(id);
+// Tebak Suara (Flask): ambil suara dari contoh / mikrofon / file, kirim ke POST /predict, tampilkan hasil.
+const $ = (id) => document.getElementById(id);
+const pct = (p) => (p * 100).toFixed(1).replace(".", ",") + "%";
 
-function redraw() {
-  ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, c.width, c.height);
-  ctx.strokeStyle = "#111827"; ctx.lineWidth = 9; ctx.lineCap = "round"; ctx.lineJoin = "round";
-  for (const s of strokes) {
-    ctx.beginPath();
-    s.forEach((p, i) => (i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])));
-    if (s.length === 1) ctx.lineTo(s[0][0] + 0.1, s[0][1]);
-    ctx.stroke();
-  }
-}
-function pos(e) {
-  const r = c.getBoundingClientRect();
-  return [(e.clientX - r.left) * c.width / r.width, (e.clientY - r.top) * c.height / r.height];
-}
-function reset() {
-  $("label").textContent = "—"; $("bars").innerHTML = ""; $("ms").textContent = "";
-  $("cnn2").innerHTML = "—"; $("mlp2").innerHTML = "—";
-  $("mini").getContext("2d").clearRect(0, 0, 168, 168);
-}
-const bar = (t, cls) => `<div class="bar ${cls || ""}"><span>${t.label}</span><div class="track"><div class="fill" style="width:${(t.prob * 100).toFixed(1)}%"></div></div><span>${(t.prob * 100).toFixed(1)}%</span></div>`;
-
-async function guess() {
-  if (!strokes.length) return reset();
-  const res = await fetch("/predict", { method: "POST", headers: { "Content-Type": "application/json" },
-                                        body: JSON.stringify({ image: c.toDataURL("image/png") }) });
-  if (!res.ok) return;
-  const data = await res.json();
-  const lab = $("label");
-  lab.textContent = data.top[0].label; lab.classList.remove("pop"); void lab.offsetWidth; lab.classList.add("pop");
-  $("bars").innerHTML = data.top.slice(0, 5).map((t, i) => bar(t, i === 0 ? "first" : "")).join("");
-  $("ms").textContent = `Waktu prediksi di server: ${data.ms} ms`;
-  $("cnn2").innerHTML = data.top.slice(0, 2).map((t, i) => bar(t, i === 0 ? "first" : "")).join("");
-  $("mlp2").innerHTML = data.mlp.length ? data.mlp.slice(0, 2).map((t, i) => bar(t, i === 0 ? (t.label === data.top[0].label ? "first" : "miss") : "")).join("")
-                                        : "File baseline MLP belum ada.";
-  const m = $("mini").getContext("2d");
-  data.bitmap.forEach((row, y) => row.forEach((v, x) => { m.fillStyle = `rgb(${v},${v},${v})`; m.fillRect(x * 6, y * 6, 6, 6); }));
-}
-c.addEventListener("pointerdown", e => { current = [pos(e)]; strokes.push(current); c.setPointerCapture(e.pointerId); redraw(); });
-c.addEventListener("pointermove", e => { if (current) { current.push(pos(e)); redraw(); } });
-["pointerup", "pointercancel"].forEach(ev => c.addEventListener(ev, () => {
-  if (!current) return;
-  current = null; clearTimeout(timer); timer = setTimeout(guess, 150);
+document.querySelectorAll(".tab").forEach((b) => b.addEventListener("click", () => {
+  document.querySelectorAll(".tab").forEach((x) => x.classList.toggle("on", x === b));
+  document.querySelectorAll(".tpane").forEach((p) => (p.hidden = p.id !== "t-" + b.dataset.t));
 }));
-$("clear").onclick = () => { strokes = []; redraw(); reset(); };
-$("undo").onclick = () => { strokes.pop(); redraw(); guess(); };
-redraw();
+
+function bars(list, el, good) {
+  el.innerHTML = list.map((t, i) =>
+    `<div class="bar ${i === 0 ? (good === false ? "miss" : "first") : ""}"><span>${t.label}</span>` +
+    `<div class="track"><div class="fill" style="width:${(t.prob * 100).toFixed(1)}%"></div></div><span>${pct(t.prob)}</span></div>`).join("");
+}
+
+function drawSpec(rows) {
+  const c = $("spec"), g = c.getContext("2d"), h = rows.length, w = rows[0].length;
+  const img = g.createImageData(w, h);
+  rows.forEach((r, y) => r.forEach((v, x) => {
+    const i = (y * w + x) * 4, t = v / 255;
+    img.data[i] = 11 + t * 235; img.data[i + 1] = 14 + t * 179; img.data[i + 2] = 17 + t * 102; img.data[i + 3] = 255;
+  }));
+  const tmp = document.createElement("canvas"); tmp.width = w; tmp.height = h;
+  tmp.getContext("2d").putImageData(img, 0, 0);
+  g.imageSmoothingEnabled = false; g.clearRect(0, 0, c.width, c.height); g.drawImage(tmp, 0, 0, c.width, c.height);
+}
+
+async function send(blob, name) {
+  $("player").src = URL.createObjectURL(blob); $("player").hidden = false;
+  $("label").textContent = "…"; $("label").classList.remove("pop");
+  const fd = new FormData(); fd.append("audio", blob, name);
+  const r = await fetch("/predict", { method: "POST", body: fd });
+  const d = await r.json();
+  if (!r.ok) { $("label").textContent = "—"; $("group").textContent = d.error; return; }
+  const top = d.top[0];
+  $("label").textContent = top.label; void $("label").offsetWidth; $("label").classList.add("pop");
+  $("group").textContent = "Kelompok: " + d.group;
+  bars(d.top, $("bars"));
+  bars(d.top.slice(0, 3), $("yam2"));
+  bars(d.cnn, $("cnn2"), d.cnn[0].label === top.label);
+  $("ms").textContent = `YAMNet memproses ${d.seconds} detik suara dalam ${d.ms} ms`;
+  $("secs").textContent = "Log-mel spectrogram (atas = frekuensi tinggi)";
+  drawSpec(d.spectrogram);
+}
+
+document.querySelectorAll("[data-src]").forEach((b) => b.addEventListener("click", async () => {
+  document.querySelectorAll("[data-src]").forEach((x) => x.classList.toggle("on", x === b));
+  const blob = await (await fetch(b.dataset.src)).blob();
+  send(blob, "contoh.wav");
+}));
+
+$("file").addEventListener("change", (e) => { const f = e.target.files[0]; if (f) send(f, f.name); });
+
+// Rekam 5 detik lewat Web Audio, lalu ubah ke WAV 16-bit (bisa dibaca soundfile di server).
+function toWav(samples, rate) {
+  const buf = new ArrayBuffer(44 + samples.length * 2), v = new DataView(buf);
+  const w = (o, s) => [...s].forEach((ch, i) => v.setUint8(o + i, ch.charCodeAt(0)));
+  w(0, "RIFF"); v.setUint32(4, 36 + samples.length * 2, true); w(8, "WAVEfmt ");
+  v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, rate, true);
+  v.setUint32(28, rate * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); w(36, "data"); v.setUint32(40, samples.length * 2, true);
+  samples.forEach((s, i) => v.setInt16(44 + i * 2, Math.max(-1, Math.min(1, s)) * 0x7fff, true));
+  return new Blob([buf], { type: "audio/wav" });
+}
+
+$("recbtn").addEventListener("click", async () => {
+  const btn = $("recbtn");
+  let stream;
+  try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); }
+  catch { btn.textContent = "Mikrofon tidak diizinkan"; return; }
+  const ctx = new AudioContext(), src = ctx.createMediaStreamSource(stream);
+  const proc = ctx.createScriptProcessor(4096, 1, 1), chunks = [];
+  proc.onaudioprocess = (e) => chunks.push(new Float32Array(e.inputBuffer.getChannelData(0)));
+  src.connect(proc); proc.connect(ctx.destination);
+  let left = 5; btn.disabled = true; btn.textContent = `Merekam… ${left}`;
+  const tick = setInterval(() => { left -= 1; btn.textContent = `Merekam… ${left}`; }, 1000);
+  setTimeout(() => {
+    clearInterval(tick); proc.disconnect(); src.disconnect(); stream.getTracks().forEach((t) => t.stop());
+    const all = new Float32Array(chunks.reduce((n, c) => n + c.length, 0)); let o = 0;
+    chunks.forEach((c) => { all.set(c, o); o += c.length; });
+    btn.disabled = false; btn.textContent = "● Rekam lagi (5 detik)";
+    send(toWav(all, ctx.sampleRate), "rekaman.wav"); ctx.close();
+  }, 5000);
+});

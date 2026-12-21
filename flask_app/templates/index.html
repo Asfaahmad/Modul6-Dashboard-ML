@@ -3,24 +3,19 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Tebak Coretan · Flask</title>
+<title>Tebak Suara · Flask</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Inter+Tight:wght@300;400;600&family=Recursive:slnt,wght,CASL@-15..0,300..800,0..1&display=swap">
 <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
 <body>
 <div class="bg" aria-hidden="true">
   <div class="dots"></div>
-  <svg viewBox="0 0 1100 700" preserveAspectRatio="xMidYMid slice">
-    <path class="dp" d="M60 220 q 40 -120 120 -40 t 120 20"/>
-    <path class="dp" d="M820 140 c 40 -60 120 -60 140 0 s 60 80 0 110" style="animation-delay:-1.4s"/>
-    <path class="dp" d="M540 520 a 70 70 0 1 0 140 0 a 70 70 0 1 0 -140 0 M610 520 v -40 M610 520 h 30" style="animation-delay:-2.8s"/>
-    <path class="dp" d="M180 560 l 80 -90 l 80 90 z m 20 0 v 60 h 120 v -60" style="animation-delay:-4.2s"/>
-    <path class="dp" d="M900 470 q 60 -80 120 0 l -60 0 v 90 q 0 16 -16 16" style="animation-delay:-5.6s"/>
-  </svg>
+  <div class="rings">{% for i in range(6) %}<span style="animation-delay:-{{ i * 1.1 }}s"></span>{% endfor %}</div>
+  <div class="eq">{% for i in range(56) %}<i style="height:{{ 14 + (i * 37) % 70 }}%;animation-delay:-{{ '%.2f'|format((i * 0.23) % 2.4) }}s"></i>{% endfor %}</div>
 </div>
 
 <nav class="pill" aria-label="Navigasi">
-  <span class="logo">ML</span><span>Tebak Coretan</span>
+  <span class="logo">ML</span><span>Tebak Suara</span>
   <span class="sep"></span><span class="muted">versi Flask</span>
   <a class="link" href="{{ streamlit_url }}" target="_blank" rel="noopener">Dashboard Streamlit ↗</a>
 </nav>
@@ -28,42 +23,52 @@
 <main>
   <header>
     <div class="kicker">Modul 6 / model tambahan / deploy kedua dengan Flask</div>
-    <h1>Gambar sesuatu, AI menebaknya</h1>
-    <p>CNN dilatih dari nol dengan {{ "{:,}".format(n).replace(",", ".") }} coretan Google Quick, Draw!. Akurasi test
-       <b>{{ "%.1f"|format(acc * 100) }}%</b>, baseline MLP {{ "%.1f"|format(mlp * 100) }}%.</p>
-    <div class="chips">{% for l in labels %}<span>{{ l }}</span>{% endfor %}</div>
+    <h1>Suara apa yang kamu dengar?</h1>
+    <p>YAMNet (pre-trained AudioSet) + classifier yang dilatih ulang dengan ESC-50: 50 jenis suara lingkungan.
+       Akurasi test <b>{{ "%.1f"|format(acc * 100) }}%</b> (top-3 {{ "%.1f"|format(top3 * 100) }}%), CNN dari nol {{ "%.1f"|format(cnn * 100) }}%.</p>
+    <div class="chips">{% for g in groups %}<span>{{ g }}</span>{% endfor %}</div>
   </header>
 
   <section class="grid">
     <div class="panel">
-      <canvas id="c" width="320" height="320" aria-label="Kanvas untuk menggambar"></canvas>
-      <div class="row">
-        <button id="undo" class="ghost" type="button">Urungkan</button>
-        <button id="clear" class="ghost" type="button">Hapus</button>
+      <div class="tabs" role="tablist">
+        <button class="tab on" data-t="sample" type="button">Contoh</button>
+        <button class="tab" data-t="rec" type="button">Rekam</button>
+        <button class="tab" data-t="file" type="button">Unggah</button>
       </div>
-      <p class="hint">Tebakan muncul otomatis setiap kamu selesai menarik satu garis.</p>
+      <div id="t-sample" class="tpane">
+        <div class="samples">{% for name, label in samples %}<button type="button" class="ghost sm" data-src="{{ url_for('sample', name=name) }}">{{ label }}</button>{% endfor %}</div>
+      </div>
+      <div id="t-rec" class="tpane" hidden>
+        <button id="recbtn" type="button" class="primary">● Mulai rekam (5 detik)</button>
+        <p class="hint">Izinkan mikrofon di browser. Rekaman berhenti otomatis setelah 5 detik.</p>
+      </div>
+      <div id="t-file" class="tpane" hidden>
+        <input id="file" type="file" accept=".wav,.mp3,.ogg,.flac,audio/*">
+        <p class="hint">wav, mp3, ogg, atau flac. Maksimal 30 detik yang dipakai.</p>
+      </div>
+      <audio id="player" controls hidden></audio>
+      <canvas id="spec" width="480" height="128" aria-label="Spectrogram suara"></canvas>
+      <div id="secs" class="muted small"></div>
     </div>
 
     <div class="panel result">
-      <div class="muted">Menurut CNN, ini adalah…</div>
+      <div class="muted">Menurut YAMNet, ini suara…</div>
       <div id="label" class="big">—</div>
+      <div id="group" class="muted"></div>
       <div id="bars"></div>
       <div id="ms" class="muted small"></div>
     </div>
   </section>
 
   <section class="panel compare">
-    <div class="ctitle">Coretan yang sama, dua model</div>
+    <div class="ctitle">Suara yang sama, dua model</div>
     <div class="cgrid">
-      <div class="side good"><div class="shead"><b>CNN 3 blok</b><span class="muted">akurasi {{ "%.1f"|format(acc * 100) }}%</span></div><div id="cnn2" class="muted">—</div></div>
-      <div class="side"><div class="shead"><b>Baseline MLP</b><span class="muted">akurasi {{ "%.1f"|format(mlp * 100) }}%</span></div><div id="mlp2" class="muted">—</div></div>
+      <div class="side good"><div class="shead"><b>YAMNet + classifier</b><span class="muted">akurasi {{ "%.1f"|format(acc * 100) }}%</span></div><div id="yam2" class="muted">—</div></div>
+      <div class="side"><div class="shead"><b>CNN dari nol</b><span class="muted">akurasi {{ "%.1f"|format(cnn * 100) }}%</span></div><div id="cnn2" class="muted">—</div></div>
     </div>
-    <details>
-      <summary>Apa yang dilihat model? (28×28 piksel)</summary>
-      <canvas id="mini" width="168" height="168"></canvas>
-    </details>
   </section>
-  <footer>Asfa Ahmad · 202310370311203 · Praktikum Machine Learning, Informatika UMM · endpoint: <code>POST /predict</code>, <code>GET /api/info</code></footer>
+  <footer>Asfa Ahmad · 202310370311203 · Praktikum Machine Learning, Informatika UMM · endpoint: <code>POST /predict</code>, <code>GET /api/info</code> · data: ESC-50 (Piczak, 2015)</footer>
 </main>
 <script src="{{ url_for('static', filename='app.js') }}"></script>
 </body>

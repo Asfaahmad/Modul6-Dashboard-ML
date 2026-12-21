@@ -1,59 +1,71 @@
-"""Cek apakah versi Flask berjalan benar.
+"""Cek otomatis web Flask model suara.
 
-1) Terminal 1:  pdm run python flask_app/app.py
-2) Terminal 2:  pdm run python tools/cek_flask.py
+Pakai (server Flask harus sudah jalan di terminal lain):
+    pdm run python tools/cek_flask.py                         # default http://localhost:5000
+    pdm run python tools/cek_flask.py http://localhost:5001
 
-Skrip ini menggambar 3 coretan sederhana (jam, payung, rumah), mengirimnya ke POST /predict,
-lalu mencetak tebakan CNN dan baseline MLP serta waktu prediksinya.
+Skrip ini:
+1. memanggil GET /api/info (server hidup? model apa? akurasi berapa?)
+2. mengirim 3 rekaman data test yang disimpan dari Colab ke POST /predict dan membandingkan peluangnya
+   dengan prediksi yang dicatat di notebook (bukti model di web = model di Colab)
+3. mengirim 12 contoh suara (12 kelas berbeda dari data test) dan menghitung berapa yang tertebak benar
 """
-import base64
 import io
 import json
 import sys
 import urllib.request
+import uuid
+from pathlib import Path
 
-from PIL import Image, ImageDraw
+import numpy as np
+import soundfile as sf
 
-URL = sys.argv[1] if len(sys.argv) > 1 else "http://localhost:5000"
+URL = (sys.argv[1] if len(sys.argv) > 1 else "http://localhost:5000").rstrip("/")
+DIR = Path(__file__).resolve().parent.parent / "models" / "sound"
 
 
-def coretan(nama: str) -> str:
-    im = Image.new("RGBA", (320, 320), (255, 255, 255, 255))
-    d, w, k = ImageDraw.Draw(im), 9, (0, 0, 0, 255)
-    if nama == "jam":
-        d.ellipse((60, 60, 260, 260), outline=k, width=w)
-        d.line((160, 160, 160, 90), fill=k, width=w)
-        d.line((160, 160, 215, 160), fill=k, width=w)
-    elif nama == "payung":
-        d.arc((50, 70, 270, 250), 180, 360, fill=k, width=w)
-        d.line((50, 160, 270, 160), fill=k, width=w)
-        d.line((160, 160, 160, 270), fill=k, width=w)
-        d.arc((130, 250, 160, 290), 0, 180, fill=k, width=w)
-    else:  # rumah
-        d.rectangle((80, 150, 240, 270), outline=k, width=w)
-        d.line((65, 160, 160, 60), fill=k, width=w)
-        d.line((160, 60, 255, 160), fill=k, width=w)
-        d.rectangle((140, 205, 180, 270), outline=k, width=w)
+def post_audio(wave: np.ndarray) -> dict:
     buf = io.BytesIO()
-    im.save(buf, "PNG")
-    return "data:image/png;base64," + base64.b64encode(buf.getvalue()).decode()
+    sf.write(buf, wave, 16000, format="WAV", subtype="FLOAT")
+    boundary = uuid.uuid4().hex
+    body = (f"--{boundary}\r\nContent-Disposition: form-data; name=\"audio\"; filename=\"cek.wav\"\r\n"
+            "Content-Type: audio/wav\r\n\r\n").encode() + buf.getvalue() + f"\r\n--{boundary}--\r\n".encode()
+    req = urllib.request.Request(f"{URL}/predict", data=body, headers={"Content-Type": f"multipart/form-data; boundary={boundary}"})
+    return json.load(urllib.request.urlopen(req, timeout=60))
 
 
-def main():
+try:
     info = json.load(urllib.request.urlopen(f"{URL}/api/info", timeout=10))
-    print(f"Server hidup  : {URL}")
-    print(f"Model         : {info['model']}")
-    print(f"Akurasi test  : CNN {info['cnn_test_accuracy']:.2%} | MLP {info['mlp_test_accuracy']:.2%}")
-    print("-" * 64)
-    for nama in ["jam", "payung", "rumah"]:
-        body = json.dumps({"image": coretan(nama)}).encode()
-        req = urllib.request.Request(f"{URL}/predict", data=body, headers={"Content-Type": "application/json"})
-        r = json.load(urllib.request.urlopen(req, timeout=30))
-        cnn, mlp = r["top"][0], (r["mlp"][0] if r["mlp"] else {"label": "-", "prob": 0})
-        print(f"{nama:7s} -> CNN: {cnn['label']:7s} {cnn['prob']:6.1%} | MLP: {mlp['label']:7s} {mlp['prob']:6.1%} | {r['ms']} ms")
-    print("-" * 64)
-    print("Flask OK. Buka", URL, "di browser untuk mencoba menggambar sendiri.")
+except Exception as e:
+    sys.exit(f"Server tidak bisa dihubungi di {URL} ({e}).\nJalankan dulu: PORT=5001 pdm run python flask_app/app.py")
 
+meta = json.loads((DIR / "meta.json").read_text())
+check = json.loads((DIR / "check.json").read_text())
+waves = np.load(DIR / "check_wave_first3.npy")
+names = meta["labels_id"]
 
-if __name__ == "__main__":
-    main()
+print(f"Server hidup  : {URL}")
+print(f"Model         : {info['model']}")
+print(f"Akurasi test  : YAMNet {info['yamnet_test_accuracy'] * 100:.2f}% | CNN dari nol {info['cnn_test_accuracy'] * 100:.2f}%")
+print("-" * 78)
+print("1) Konsistensi dengan notebook (3 rekaman pertama data test, kebetulan semuanya kelas Babi):")
+for w, p_nb in zip(waves, check["yamnet_probs"]):
+    r = post_audio(w)
+    p_srv = {t["label"]: t["prob"] for t in r["top"]}
+    top_nb = names[int(np.argmax(p_nb))]
+    print(f"   notebook: {top_nb:16s} {max(p_nb) * 100:5.1f}% | server: {r['top'][0]['label']:16s} {r['top'][0]['prob'] * 100:5.1f}% "
+          f"| {'SAMA' if r['top'][0]['label'] == top_nb and abs(p_srv[top_nb] - max(p_nb)) < 1e-3 else 'BEDA'}")
+print("-" * 78)
+print("2) 12 contoh suara dari data test:")
+benar = 0
+for f in sorted((DIR / "samples").glob("*.wav")):
+    asli = names[meta["classes"].index(f.stem)]
+    w, _ = sf.read(f, dtype="float32")
+    r = post_audio(w)
+    top = r["top"][0]
+    benar += top["label"] == asli
+    print(f"   {asli:18s} -> YAMNet: {top['label']:18s} {top['prob'] * 100:5.1f}% | CNN: {r['cnn'][0]['label']:18s} | {r['ms']:5.1f} ms "
+          f"{'benar' if top['label'] == asli else 'SALAH'}")
+print("-" * 78)
+print(f"{benar}/12 contoh tertebak benar oleh YAMNet (akurasi test keseluruhan {info['yamnet_test_accuracy'] * 100:.1f}%).")
+print(f"Buka {URL} di browser untuk mencoba contoh, rekam, atau unggah suara sendiri.")
