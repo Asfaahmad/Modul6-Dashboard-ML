@@ -45,10 +45,13 @@ Semua model dimuat sekali dengan `@st.cache_resource` dan memakai preprocessing 
 
 ```
 ├── streamlit_app.py            # dashboard (6 halaman + halaman pembuka)
-├── ui/style.py, ui/parts.py    # CSS tema & animasi, potongan HTML (angka menghitung, label diacak, cincin)
+├── ui/style.py, ui/parts.py    # CSS tema & animasi, potongan HTML (angka menghitung, label diacak)
+├── ui/charts.py                # grafik beranimasi halaman Evaluasi (batang, confusion matrix, kurva, peta t-SNE)
 ├── core/inference.py           # load model + preprocessing + prediksi (dipakai Streamlit & Flask)
 ├── components/etalase, hotkeys # etalase pemilihan model & tombol Esc (custom component Streamlit)
 ├── flask_app/                  # versi Flask untuk extra model
+├── tools/cek_flask.py          # cek otomatis server Flask terhadap hasil notebook
+├── tools/ambil_model_suara.py  # merapikan meta.json hasil ekspor Colab
 ├── models/                     # model & metadata hasil Colab
 ├── pyproject.toml              # PDM
 └── requirements.txt            # untuk Streamlit Community Cloud
