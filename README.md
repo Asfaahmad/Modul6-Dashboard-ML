@@ -6,6 +6,14 @@ Dashboard Streamlit yang menggabungkan semua model Modul 5 (gambar, teks, tabula
 
 **Demo:** https://modul6-dashboard-ml-7hbzftrm4juwa8yl7nowhh.streamlit.app
 
+[![Etalase pemilihan model](docs/etalase.jpg)](https://modul6-dashboard-ml-7hbzftrm4juwa8yl7nowhh.streamlit.app)
+
+| Tebak Suara | Evaluasi |
+|---|---|
+| ![Halaman Tebak Suara menebak rekaman sirene](docs/tebak-suara.jpg) | ![Peta t-SNE data suara di halaman Evaluasi](docs/evaluasi.jpg) |
+
+> **In English:** a Streamlit dashboard that serves four deep learning models in the browser: hand gesture images (MobileNetV2), review sentiment (RoBERTa, ONNX int8), income prediction (FT-Transformer), and 50 environmental sounds (YAMNet + classifier, 78.5% test accuracy on ESC-50 fold 5, versus 49.75% for a CNN trained from scratch). Record a sound with your microphone and see what the model hears. The sound model also runs as a separate Flask app.
+
 Fitur tampilan: halaman pembuka beranimasi, etalase pemilihan model (bisa digeser dengan tombol panah ← →, Enter untuk membuka, Esc untuk kembali), navigasi pil melayang tanpa sidebar, latar animasi berbeda di tiap halaman,
 kartu identitas model (parameter, ukuran file, waktu prediksi yang diukur langsung), tab *Coba / Cara kerja / Performa*,
 perbandingan YAMNet vs CNN dari nol pada suara yang sama, dan peta data suara (t-SNE) di halaman Evaluasi.
@@ -53,6 +61,7 @@ Semua model dimuat sekali dengan `@st.cache_resource` dan memakai preprocessing 
 ├── tools/cek_flask.py          # cek otomatis server Flask terhadap hasil notebook
 ├── tools/ambil_model_suara.py  # merapikan meta.json hasil ekspor Colab
 ├── models/                     # model & metadata hasil Colab
+├── docs/                       # screenshot untuk README ini
 ├── pyproject.toml              # PDM
 └── requirements.txt            # untuk Streamlit Community Cloud
 ```
